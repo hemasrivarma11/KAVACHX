@@ -14,6 +14,6 @@ The original document repeated a small set of question patterns and generic answ
 
 ## Open in Android Studio
 
-Open this folder as a project. Install the Android SDK Platform 36 and Android SDK Build-Tools through SDK Manager if prompted. The project includes the Gradle 8.13 wrapper and uses JDK 17, Android Gradle Plugin 8.13.2, and Kotlin 2.2.21. Gradle sync will resolve the Android and Compose dependencies.
+Open this folder as a project. Install the Android SDK Platform 37 and Android SDK Build-Tools through SDK Manager if prompted. The project includes the Gradle 9.3.1 wrapper and uses JDK 17, Android Gradle Plugin 9.1.1, and AGP's built-in Kotlin support with the Compose compiler plugin 2.2.10. Gradle sync will resolve the Android and Compose dependencies. The target SDK remains 35, so compiling against API 37 does not opt the app into API 37 runtime behavior.
 
-The local environment used to prepare this project has Android Studio installed, but no Android SDK, so an APK could not be built here. After installing the SDK, run `gradlew.bat assembleDebug` on Windows to build the debug APK.
+The authoring environment has Android Studio installed, but no Android SDK, so an APK could not be built here. After installing the SDK, run `gradlew.bat assembleDebug` on Windows to build the debug APK.
