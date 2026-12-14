@@ -1,0 +1,671 @@
+package com.cyberquest.vapt.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cyberquest.vapt.data.InterviewQuestion
+import com.cyberquest.vapt.data.LearningProgress
+import com.cyberquest.vapt.data.LocalProfile
+import com.cyberquest.vapt.data.VisualStage
+import com.cyberquest.vapt.data.isConceptCard
+import com.cyberquest.vapt.data.memoryHook
+import com.cyberquest.vapt.data.visualStages
+
+@Composable
+fun HomeDashboard(
+    profile: LocalProfile,
+    progress: LearningProgress,
+    categories: List<String>,
+    totalTopics: Int,
+    onLearn: () -> Unit,
+    onPractice: () -> Unit,
+    onCards: () -> Unit,
+    onNotes: () -> Unit,
+    onMentor: () -> Unit,
+    onVoice: () -> Unit,
+    onProfile: () -> Unit
+) {
+    val c = LocalCyberPalette.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
+        TopBrandHeader(profile.name, onMenu = onProfile, onProfile = onProfile)
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(5.dp))
+            Text("YOUR CYBERSECURITY PATH", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Spacer(Modifier.height(5.dp))
+            Text("Master cybersecurity,\nsmarter.", color = c.text, fontSize = 29.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
+            Text("Learn one idea at a time. See it. Recall it. Use it.", color = c.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
+            Spacer(Modifier.height(16.dp))
+            GlowPanel {
+                Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("TODAY'S SIGNAL", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(if (progress.challengeComplete) "Daily quest complete" else "One lesson keeps your streak alive", color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (progress.challengeComplete) "+20 XP earned today" else "Finish a guided lesson to earn 20 XP", color = c.secondaryText, fontSize = 11.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = c.pink, modifier = Modifier.size(27.dp))
+                        Text("${progress.streak} day${if (progress.streak == 1) "" else "s"}", color = c.neon, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniStat("${progress.xp}", "TOTAL XP", Icons.Default.Star, Modifier.weight(1f))
+                MiniStat("${progress.completedTopics.size}/$totalTopics", "TOPICS LEARNED", Icons.Default.School, Modifier.weight(1f))
+            }
+            SectionLabel("Your learning studio")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FeatureTile("Interactive Learn", "See each idea unfold", { Icon(Icons.Default.Psychology, null, tint = c.neon) }, onLearn, Modifier.weight(1f), c.violet)
+                FeatureTile("Practice + Quiz", "Try a category challenge", { Icon(Icons.Default.Quiz, null, tint = c.pink) }, onPractice, Modifier.weight(1f), c.pink)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FeatureTile("Flashcards", "Recall it, then review", { Icon(Icons.Default.School, null, tint = c.violet) }, onCards, Modifier.weight(1f), c.primary)
+                FeatureTile("Cyber Mentor", "Ask the offline tutor", { Icon(Icons.Default.Lightbulb, null, tint = c.neon) }, onMentor, Modifier.weight(1f), c.neon)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FeatureTile("Voice Learning", "Listen and ask aloud", { Icon(Icons.Default.PlayArrow, null, tint = c.pink) }, onVoice, Modifier.weight(1f), c.pink)
+                FeatureTile("Study Notes", "Make revision sheets", { Icon(Icons.Default.Lightbulb, null, tint = c.violet) }, onNotes, Modifier.weight(1f), c.violet)
+            }
+
+            SectionLabel("Keep your momentum")
+            GlowPanel {
+                Column(Modifier.padding(17.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (progress.lastTopic != null) "Continue: ${progress.lastTopic}" else "Start your first topic", color = c.text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${categories.size} categories · $totalTopics guided concepts", color = c.secondaryText, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = onLearn) { Icon(Icons.Default.ArrowForward, contentDescription = "Continue learning", tint = c.neon) }
+                    }
+                    LinearProgressIndicator(
+                        progress = { if (totalTopics == 0) 0f else progress.completedTopics.size.toFloat() / totalTopics },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        color = c.neon,
+                        trackColor = c.elevated
+                    )
+                    Text("${progress.completedTopics.size} of $totalTopics topics completed", color = c.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+                }
+            }
+            if (progress.lastTopic != null) {
+                Text("RECENTLY STUDIED", modifier = Modifier.padding(top = 17.dp, bottom = 6.dp), color = c.muted, fontSize = 10.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                Text(progress.lastTopic, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            NeonAction("Start learning", onLearn, icon = { Icon(Icons.Default.ArrowForward, null) })
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(value: String, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    val c = LocalCyberPalette.current
+    Surface(modifier = modifier, color = c.card, shape = RoundedCornerShape(17.dp), border = BorderStroke(1.dp, c.border)) {
+        Row(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = c.neon, modifier = Modifier.size(21.dp))
+            Column(Modifier.padding(start = 9.dp)) {
+                Text(value, color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = c.muted, fontSize = 9.sp, letterSpacing = 0.7.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun LearningCategoriesScreen(categories: List<String>, concepts: List<InterviewQuestion>, completed: Set<String>, onBack: () -> Unit, onCategory: (String) -> Unit) {
+    val c = LocalCyberPalette.current
+    var search by remember { mutableStateOf("") }
+    val categoryCounts = remember(concepts) { concepts.filter { it.isConceptCard() }.groupingBy { it.category }.eachCount() }
+    val visible = categories.filter { search.isBlank() || it.contains(search, true) }
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("Learning roadmap", "13 paths · ${concepts.count { it.isConceptCard() }} visual lessons", onBack)
+        OutlinedTextField(
+            value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            placeholder = { Text("Find a security topic", color = c.muted) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = c.violet) },
+            singleLine = true, shape = RoundedCornerShape(15.dp), colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = c.violet, unfocusedBorderColor = c.border, cursorColor = c.neon,
+                focusedTextColor = c.text, unfocusedTextColor = c.text, focusedLabelColor = c.neon
+            )
+        )
+        Spacer(Modifier.height(10.dp))
+        LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(visible) { category ->
+                val group = concepts.filter { it.category == category && it.isConceptCard() }
+                val done = group.count { it.topic in completed }
+                CategoryRoadmapCard(category, group.size, done) { onCategory(category) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRoadmapCard(category: String, total: Int, done: Int, onClick: () -> Unit) {
+    val c = LocalCyberPalette.current
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).animateContentSize(),
+        shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), border = BorderStroke(1.dp, c.border)
+    ) {
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(15.dp), color = c.primary.copy(alpha = 0.16f), border = BorderStroke(1.dp, c.primary.copy(alpha = 0.30f))) {
+                Box(Modifier.size(45.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Security, null, tint = c.neon) }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(category, color = c.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("$total concepts · $done learned", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                Spacer(Modifier.height(7.dp))
+                LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat() / total }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), color = c.violet, trackColor = c.elevated)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = c.muted)
+        }
+    }
+}
+
+@Composable
+fun CategoryDetailScreen(category: String, topics: List<InterviewQuestion>, completed: Set<String>, onBack: () -> Unit, onLesson: (InterviewQuestion) -> Unit, onPractice: () -> Unit, onQuiz: () -> Unit) {
+    val c = LocalCyberPalette.current
+    val concepts = topics.filter { it.category == category && it.isConceptCard() }
+    val doneCount = concepts.count { it.topic in completed }
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar(category, "$doneCount of ${concepts.size} concepts learned", onBack)
+        LazyColumn(contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 25.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (doneCount >= 3 && doneCount % 3 == 0) {
+                item {
+                    GlowPanel {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("CHECKPOINT UNLOCKED", color = c.neon, fontSize = 10.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+                            Text("You have finished $doneCount lessons. Lock in what you learned.", color = c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 5.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 11.dp)) {
+                                TextButton(onClick = onPractice) { Text("Practice", color = c.neon) }
+                                TextButton(onClick = onQuiz) { Text("Take quiz", color = c.pink) }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                GlowPanel {
+                    Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("A guided path, one idea at a time", fontWeight = FontWeight.Bold, color = c.text, fontSize = 15.sp)
+                            Text("Each lesson has a visual, a memory hook, and a safe practice check.", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        HologramOrb(size = 76.dp)
+                    }
+                }
+            }
+            items(concepts) { concept ->
+                TopicRoadmapCard(concept, isDone = concept.topic in completed) { onLesson(concept) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopicRoadmapCard(question: InterviewQuestion, isDone: Boolean, onClick: () -> Unit) {
+    val c = LocalCyberPalette.current
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = c.card), border = BorderStroke(1.dp, c.border)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = if (isDone) c.success.copy(alpha = 0.14f) else c.primary.copy(alpha = 0.16f)) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    if (isDone) Icon(Icons.Default.CheckCircle, null, tint = c.success, modifier = Modifier.size(20.dp)) else Text(question.id.toString().padStart(2, '0'), color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
+                Text(question.topic, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(question.answer.substringBefore(" In an interview").take(92), color = c.secondaryText, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            }
+            Icon(Icons.Default.PlayArrow, null, tint = c.violet)
+        }
+    }
+}
+
+@Composable
+fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<InterviewQuestion>, step: Int, onStep: (Int) -> Unit, onBack: () -> Unit, onComplete: () -> Unit) {
+    val c = LocalCyberPalette.current
+    val stages = remember(question.category, question.topic) { visualStages(question.category, question.topic) }
+    val progress by animateFloatAsState((step + 1) / 4f, label = "lesson-progress")
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("${step + 1} / 4 · ${question.topic}", listOf("Concept", "Visualize", "Remember", "Practice")[step], onBack)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
+        AnimatedContent(targetState = step, modifier = Modifier.weight(1f), label = "lesson-step") { current ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
+                when (current) {
+                    0 -> {
+                        LessonEyebrow("CORE IDEA")
+                        Text(question.topic, color = c.text, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(12.dp))
+                        GlowPanel { Text(question.answer.substringBefore(" In an interview"), Modifier.padding(18.dp), color = c.text, fontSize = 15.sp, lineHeight = 23.sp) }
+                        Spacer(Modifier.height(14.dp))
+                        LearningTakeaway("INTERVIEW TIP", "Explain the concept, name its security impact, then connect it to a safe way to validate it.")
+                    }
+                    1 -> {
+                        LessonEyebrow("SEE THE CONNECTION")
+                        Text("Follow the signal", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text("Tap each stage to see how ${question.topic} fits into the assessment path.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                        Spacer(Modifier.height(16.dp))
+                        VisualStageDiagram(stages)
+                    }
+                    2 -> {
+                        LessonEyebrow("MEMORY HOOK")
+                        Text("Make it stick", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(12.dp))
+                        GlowPanel {
+                            Column(Modifier.padding(18.dp)) {
+                                Icon(Icons.Default.Lightbulb, null, tint = c.pink, modifier = Modifier.size(24.dp))
+                                Text(memoryHook(question.topic, question.category), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 10.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(13.dp))
+                        LearningTakeaway("RECALL ROUTINE", "Say the memory hook out loud, cover the definition, and explain the idea in your own words.")
+                    }
+                    else -> {
+                        LessonEyebrow("QUICK PRACTICE")
+                        Text("Try before you peek", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 3 } ?: question
+                        Text(practice.question, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                        LearningTakeaway("THINK IT THROUGH", "Start with scope, identify evidence, then explain the impact and the next safe action.")
+                        var answerVisible by remember(question.topic) { mutableStateOf(false) }
+                        TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide coaching answer" else "Reveal coaching answer", color = c.neon) }
+                        if (answerVisible) GlowPanel { Text(practice.answer, Modifier.padding(16.dp), color = c.secondaryText, fontSize = 13.sp, lineHeight = 19.sp) }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (step > 0) {
+                TextButton(onClick = { onStep(step - 1) }, modifier = Modifier.weight(0.75f)) { Text("Back", color = c.secondaryText) }
+            }
+            NeonAction(if (step == 3) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < 3) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == 3) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
+        }
+    }
+}
+
+@Composable
+private fun LessonEyebrow(text: String) {
+    val c = LocalCyberPalette.current
+    Text(text, color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(bottom = 7.dp))
+}
+
+@Composable
+private fun VisualStageDiagram(stages: List<VisualStage>) {
+    val c = LocalCyberPalette.current
+    var selected by remember(stages) { mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        stages.forEachIndexed { index, stage ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(38.dp)) {
+                    Surface(shape = CircleShape, color = if (selected == index) c.primary else c.elevated, border = BorderStroke(1.dp, if (selected == index) c.neon else c.border)) {
+                        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Text("${index + 1}", color = c.text, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    }
+                    if (index != stages.lastIndex) Box(Modifier.width(1.dp).height(16.dp).background(c.violet.copy(alpha = 0.55f)))
+                }
+                Card(
+                    modifier = Modifier.weight(1f).clickable { selected = index }.animateContentSize(),
+                    shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = if (selected == index) c.elevated else c.card),
+                    border = BorderStroke(1.dp, if (selected == index) c.violet.copy(alpha = 0.65f) else c.border)
+                ) {
+                    Column(Modifier.padding(13.dp)) {
+                        Text(stage.title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        if (selected == index) Text(stage.detail, color = c.secondaryText, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LearningTakeaway(title: String, body: String) {
+    val c = LocalCyberPalette.current
+    Surface(color = c.primary.copy(alpha = 0.10f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, c.border)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(title, color = c.neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            Text(body, color = c.secondaryText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+fun PracticeScreen(categories: List<String>, questions: List<InterviewQuestion>, selectedCategory: String, onCategory: (String) -> Unit, difficulty: String, onDifficulty: (String) -> Unit, onQuiz: () -> Unit) {
+    val c = LocalCyberPalette.current
+    var hintVisible by remember(selectedCategory) { mutableStateOf(false) }
+    var answerVisible by remember(selectedCategory) { mutableStateOf(false) }
+    val categoryItems = remember(questions, selectedCategory) { questions.filter { it.category == selectedCategory } }
+    val scenario = categoryItems.firstOrNull { (it.id - 1) % 10 in 8..9 } ?: categoryItems.firstOrNull()
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("Practice lab", "Build confidence before the quiz")
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 7.dp)) {
+            GlowPanel {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("SAFE, GUIDED PRACTICE", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        Text("Think like an assessor", color = c.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text("Choose a topic, reveal hints, then check your reasoning.", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    HologramOrb(size = 78.dp)
+                }
+            }
+            SectionLabel("Choose a category")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories) { category ->
+                    FilterChip(selected = selectedCategory == category, onClick = { onCategory(category) }, label = { Text(category, maxLines = 1) })
+                }
+            }
+            SectionLabel("Choose quiz difficulty")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Easy", "Medium", "Hard").forEach { level ->
+                    FilterChip(selected = difficulty == level, onClick = { onDifficulty(level) }, label = { Text(level) })
+                }
+            }
+            SectionLabel("Practice scenario")
+            if (scenario != null) {
+                GlowPanel {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("${scenario.category.uppercase()} · ${scenario.topic}", color = c.neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(scenario.question, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, modifier = Modifier.padding(top = 9.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+                            TextButton(onClick = { hintVisible = !hintVisible }) { Text(if (hintVisible) "Hide hint" else "Show hint", color = c.violet) }
+                            TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide solution" else "Show solution", color = c.neon) }
+                        }
+                        if (hintVisible) LearningTakeaway("HINT", "Confirm authorization, identify what evidence would prove the condition, and assess impact before recommending a change.")
+                        if (answerVisible) Text(scenario.answer, color = c.secondaryText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 11.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            NeonAction("Start $difficulty category quiz", onQuiz, icon = { Icon(Icons.Default.Quiz, null) })
+            Spacer(Modifier.height(12.dp))
+            Text("Each quiz uses questions and answer choices from the selected category.", color = c.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 20.dp))
+        }
+    }
+}
+
+@Composable
+fun QuizScreen(items: List<QuizItem>, index: Int, score: Int, selected: String?, onSelect: (String) -> Unit, onNext: () -> Unit, onExit: () -> Unit) {
+    val c = LocalCyberPalette.current
+    if (index >= items.size) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Star, null, tint = c.neon, modifier = Modifier.size(48.dp))
+            Text("Challenge complete", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            Text("$score of ${items.size} correct", color = c.secondaryText, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.height(20.dp)); NeonAction("Back to practice", onExit, Modifier.padding(horizontal = 24.dp))
+        }
+        return
+    }
+    val item = items[index]
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("Category quiz", "Question ${index + 1} of ${items.size}", onExit)
+        LinearProgressIndicator(progress = { (index + 1).toFloat() / items.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)) {
+            Text(item.question.category.uppercase(), color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text(item.question.question, color = c.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp, modifier = Modifier.padding(top = 9.dp, bottom = 16.dp))
+            item.options.forEachIndexed { optionIndex, option ->
+                val isAnswer = option == item.correctAnswer
+                val selectedThis = option == selected
+                val color = when {
+                    selectedThis && isAnswer -> c.success
+                    selectedThis && !isAnswer -> MaterialTheme.colorScheme.error
+                    selected != null && isAnswer -> c.success
+                    else -> c.border
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable(enabled = selected == null) { onSelect(option) },
+                    shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (selectedThis) c.elevated else c.card), border = BorderStroke(1.dp, color)
+                ) {
+                    Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(shape = CircleShape, color = color.copy(alpha = 0.15f)) { Box(Modifier.size(27.dp), contentAlignment = Alignment.Center) { Text(('A' + optionIndex).toString(), color = color, fontWeight = FontWeight.Bold, fontSize = 11.sp) } }
+                        Text(option, color = c.text, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                        if (selected != null && isAnswer) Icon(Icons.Default.CheckCircle, null, tint = c.success, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            if (selected != null) {
+                LearningTakeaway(if (selected == item.correctAnswer) "NICE WORK" else "LEARNING MOMENT", item.correctAnswer)
+            }
+        }
+        NeonAction(if (index == items.lastIndex) "See results" else "Next question", onNext, modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp), enabled = selected != null, icon = { Icon(Icons.Default.ArrowForward, null) })
+    }
+}
+
+data class QuizItem(val question: InterviewQuestion, val correctAnswer: String, val options: List<String>)
+
+@Composable
+fun FlashcardsScreen(cards: List<InterviewQuestion>, categories: List<String>, remembered: Set<String>, selectedCategory: String, onCategory: (String) -> Unit, onRemember: (String, Boolean) -> Unit) {
+    val c = LocalCyberPalette.current
+    var deck by remember { mutableStateOf("Review") }
+    var index by remember(selectedCategory, deck) { mutableIntStateOf(0) }
+    var flipped by remember { mutableStateOf(false) }
+    val selectedCards = remember(cards, selectedCategory, remembered, deck) {
+        cards.filter { selectedCategory == "All topics" || it.category == selectedCategory }
+            .filter { when (deck) { "Remembered" -> it.topic in remembered; "Needs review" -> it.topic !in remembered; else -> true } }
+    }
+    val safeIndex = index.coerceIn(0, (selectedCards.size - 1).coerceAtLeast(0))
+    val card = selectedCards.getOrNull(safeIndex)
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("Memory cards", "${remembered.size} remembered · ${cards.size} concepts")
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 5.dp)) {
+                items(listOf("Review", "Needs review", "Remembered")) { item ->
+                    FilterChip(selected = deck == item, onClick = { deck = item; flipped = false }, label = { Text(item) })
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 5.dp)) {
+                item { FilterChip(selected = selectedCategory == "All topics", onClick = { onCategory("All topics") }, label = { Text("All categories") }) }
+                items(categories) { category -> FilterChip(selected = selectedCategory == category, onClick = { onCategory(category) }, label = { Text(category, maxLines = 1) }) }
+            }
+            if (card == null) {
+                GlowPanel { Column(Modifier.padding(18.dp)) { Text("All caught up", color = c.text, fontWeight = FontWeight.Bold); Text("This deck has no cards waiting for review.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) } }
+            } else {
+                Text("CARD ${safeIndex + 1} OF ${selectedCards.size}", color = c.muted, fontSize = 10.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                FlashCardFace(card, flipped, onFlip = { flipped = !flipped })
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(top = 13.dp)) {
+                    TextButton(onClick = { onRemember(card.topic, false); flipped = false; index = (safeIndex + 1) % selectedCards.size.coerceAtLeast(1) }, modifier = Modifier.weight(1f)) { Text("Review again", color = c.violet) }
+                    NeonAction("I know this", onClick = { onRemember(card.topic, true); flipped = false; index = (safeIndex + 1) % selectedCards.size.coerceAtLeast(1) }, modifier = Modifier.weight(1.2f), icon = { Icon(Icons.Default.CheckCircle, null) })
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { flipped = false; index = (safeIndex - 1 + selectedCards.size) % selectedCards.size }) { Text("Previous", color = c.secondaryText) }
+                    TextButton(onClick = { flipped = false; index = (safeIndex + 1) % selectedCards.size }) { Text("Next card", color = c.neon) }
+                }
+                Text("Knowing it is stored on this device. Cards marked for review stay in the review deck.", color = c.muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(bottom = 20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FlashCardFace(card: InterviewQuestion, flipped: Boolean, onFlip: () -> Unit) {
+    val c = LocalCyberPalette.current
+    val rotation by animateFloatAsState(if (flipped) 180f else 0f, label = "flashcard-flip")
+    val showBack = rotation > 90f
+    Card(
+        modifier = Modifier.fillMaxWidth().height(290.dp).graphicsLayer { rotationY = rotation; cameraDistance = 14 * density }.clickable(onClick = onFlip),
+        shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = c.card), border = BorderStroke(1.dp, c.violet.copy(alpha = 0.65f))
+    ) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(c.primary.copy(alpha = 0.17f), c.card, c.elevated)))) {
+            Column(Modifier.fillMaxSize().padding(23.dp).graphicsLayer { if (showBack) rotationY = 180f }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (showBack) "THE IDEA" else "SAY IT FROM MEMORY", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(if (showBack) card.answer.substringBefore(" In an interview") else card.topic, color = c.text, fontSize = if (showBack) 17.sp else 25.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
+                if (showBack) {
+                    Spacer(Modifier.height(15.dp))
+                    Surface(color = c.primary.copy(alpha = 0.15f), shape = RoundedCornerShape(14.dp)) {
+                        Text(memoryHook(card.topic, card.category), color = c.secondaryText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(12.dp))
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Tap to flip", color = c.muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileSettingsScreen(profile: LocalProfile, progress: LearningProgress, dark: Boolean, onToggleTheme: () -> Unit, onSignOut: () -> Unit) {
+    val c = LocalCyberPalette.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp)) {
+        ScreenTopBar("Your profile", "Progress and app settings")
+        GlowPanel {
+            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = CircleShape, color = c.primary.copy(alpha = 0.22f), border = BorderStroke(1.dp, c.violet)) {
+                    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { Text(profile.name.take(1).uppercase(), color = c.neon, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+                }
+                Column(Modifier.padding(start = 13.dp)) {
+                    Text(profile.name, color = c.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(profile.email ?: "Guest profile · this device", color = c.secondaryText, fontSize = 11.sp)
+                }
+            }
+        }
+        SectionLabel("Your progress")
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            MiniStat("${progress.xp}", "XP", Icons.Default.Star, Modifier.weight(1f))
+            MiniStat("${progress.streak}", "DAY STREAK", Icons.Default.Bolt, Modifier.weight(1f))
+        }
+        SectionLabel("Appearance")
+        GlowPanel {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onToggleTheme).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (dark) Icons.Default.Lightbulb else Icons.Default.Star, null, tint = c.neon)
+                Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
+                    Text(if (dark) "Dark mode" else "Light mode", color = c.text, fontWeight = FontWeight.SemiBold)
+                    Text("Switch the CyberQuest color theme", color = c.secondaryText, fontSize = 11.sp)
+                }
+                androidx.compose.material3.Switch(checked = !dark, onCheckedChange = { onToggleTheme() })
+            }
+        }
+        SectionLabel("Account")
+        LearningTakeaway("ON-DEVICE PROFILE", "Sign-in details and learning progress are stored on this device. This project is not connected to Firebase or a cloud account service.")
+        Spacer(Modifier.height(16.dp))
+        NeonAction("Sign out", onSignOut)
+        Spacer(Modifier.height(22.dp))
+    }
+}
+
+@Composable
+fun StudyNotesScreen(topics: List<InterviewQuestion>, categories: List<String>, selectedCategory: String, onCategory: (String) -> Unit, onBack: () -> Unit) {
+    val c = LocalCyberPalette.current
+    val clipboard = LocalClipboardManager.current
+    var search by remember { mutableStateOf("") }
+    val notes = remember(topics, selectedCategory, search) {
+        topics.filter { selectedCategory == "All topics" || it.category == selectedCategory }
+            .filter { search.isBlank() || it.topic.contains(search, true) || it.answer.contains(search, true) }
+    }
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar("Study notes", "Definitions and recall hooks", onBack)
+        OutlinedTextField(
+            value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            placeholder = { Text("Search your revision notes", color = c.muted) }, leadingIcon = { Icon(Icons.Default.Search, null, tint = c.violet) },
+            singleLine = true, shape = RoundedCornerShape(15.dp), colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = c.violet, unfocusedBorderColor = c.border, cursorColor = c.neon,
+                focusedTextColor = c.text, unfocusedTextColor = c.text
+            )
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)) {
+            item { FilterChip(selected = selectedCategory == "All topics", onClick = { onCategory("All topics") }, label = { Text("All") }) }
+            items(categories) { category -> FilterChip(selected = selectedCategory == category, onClick = { onCategory(category) }, label = { Text(category, maxLines = 1) }) }
+        }
+        LazyColumn(contentPadding = PaddingValues(start = 18.dp, top = 4.dp, end = 18.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            item {
+                GlowPanel {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Lightbulb, null, tint = c.neon)
+                        Text("Pick a category to build a focused revision sheet. Copy any note for your own study guide.", color = c.secondaryText, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 9.dp))
+                    }
+                }
+            }
+            items(notes, key = { it.id }) { note ->
+                var expanded by remember(note.id) { mutableStateOf(false) }
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.animateContentSize(),
+                    shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = c.card), border = BorderStroke(1.dp, c.border)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(note.category.uppercase(), color = c.neon, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+                                Text(note.topic, color = c.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                            }
+                            IconButton(onClick = { clipboard.setText(AnnotatedString("${note.topic}\n${note.answer.substringBefore(" In an interview")}\nMemory hook: ${memoryHook(note.topic, note.category)}")) }) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy ${note.topic} note", tint = c.violet, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        Text(note.answer.substringBefore(" In an interview"), color = c.secondaryText, fontSize = 12.sp, lineHeight = 17.sp, maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        if (expanded) {
+                            Surface(color = c.primary.copy(alpha = 0.11f), shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 9.dp)) {
+                                Text(memoryHook(note.topic, note.category), color = c.neon, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(10.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

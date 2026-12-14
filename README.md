@@ -4,13 +4,16 @@ An offline Android interview-practice app for the supplied VAPT question bank.
 
 ## Included
 
-- 2,500 distinct interview prompts, categorized across 13 VAPT and security areas.
-- Revised concise answers, with category-aware validation, evidence, reporting, and remediation guidance.
-- Search across prompts, answers, topics, and categories.
-- Expand-to-reveal answer cards, saved questions, and shuffled practice order.
-- Local question data in `app/src/main/assets/questions.json`; the app works without a backend or network connection.
+- 2,500 distinct interview prompts and answers across 13 VAPT and security categories.
+- A step-by-step lesson for every topic, with an animated assessment flow, memory hook, and guided practice check.
+- Category-based practice scenarios and Easy, Medium, and Hard quizzes.
+- Flip flashcards with persistent "remembered" and "review again" tracking.
+- Searchable, copyable study notes; an offline mentor that searches the question bank; and voice playback plus optional speech recognition.
+- Login and registration for on-device profiles, XP, streaks, lesson progress, and a light/dark theme switch.
+- The supplied CyberQuest logo and a dark violet interface with cyan accents.
+- Local question data in `app/src/main/assets/questions.json`; the learning bank works offline.
 
-The original document repeated a small set of question patterns and generic answers. The app keeps the 2,500-entry count while rewriting each prompt and answer. Foundational definitions retain the source meaning; practical guidance emphasizes authorization, safe validation, evidence handling, and retesting.
+The original document repeated a small set of question patterns and generic answers. The app keeps the 2,500-entry count while rewriting each prompt and answer. Foundational definitions retain the source meaning; practical guidance emphasizes authorization, safe validation, evidence handling, and retesting. Profiles are local to one device: Firebase, cloud authentication, and generative AI are not configured in this repository.
 
 ## Open in Android Studio
 

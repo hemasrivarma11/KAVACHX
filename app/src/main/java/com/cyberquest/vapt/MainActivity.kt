@@ -2,10 +2,9 @@ package com.cyberquest.vapt
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,335 +16,383 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalContext
+import com.cyberquest.vapt.data.InterviewQuestion
+import com.cyberquest.vapt.data.LearningProgress
+import com.cyberquest.vapt.data.LocalProfile
+import com.cyberquest.vapt.data.LocalProfileStore
+import com.cyberquest.vapt.data.isConceptCard
+import com.cyberquest.vapt.data.loadQuestionBank
+import com.cyberquest.vapt.ui.AuthScreen
+import com.cyberquest.vapt.ui.CategoryDetailScreen
+import com.cyberquest.vapt.ui.CyberBackground
+import com.cyberquest.vapt.ui.CyberMentorScreen
+import com.cyberquest.vapt.ui.CyberQuestTheme
+import com.cyberquest.vapt.ui.FlashcardsScreen
+import com.cyberquest.vapt.ui.GlowPanel
+import com.cyberquest.vapt.ui.GuidedLessonScreen
+import com.cyberquest.vapt.ui.HomeDashboard
+import com.cyberquest.vapt.ui.LearningCategoriesScreen
+import com.cyberquest.vapt.ui.LocalCyberPalette
+import com.cyberquest.vapt.ui.NeonAction
+import com.cyberquest.vapt.ui.PracticeScreen
+import com.cyberquest.vapt.ui.ProfileSettingsScreen
+import com.cyberquest.vapt.ui.QuizItem
+import com.cyberquest.vapt.ui.QuizScreen
+import com.cyberquest.vapt.ui.ScreenTopBar
+import com.cyberquest.vapt.ui.StudyNotesScreen
+import com.cyberquest.vapt.ui.VoiceLearningScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-
-private val Ink = Color(0xFF07111F)
-private val Panel = Color(0xFF101E30)
-private val PanelRaised = Color(0xFF16263B)
-private val Cyan = Color(0xFF46E0D0)
-private val Violet = Color(0xFF8D82FF)
-private val Muted = Color(0xFF9AADC3)
-
-data class InterviewQuestion(
-    val id: Int,
-    val category: String,
-    val topic: String,
-    val question: String,
-    val answer: String
-)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Cyan,
-                    secondary = Violet,
-                    background = Ink,
-                    surface = Panel,
-                    onPrimary = Ink,
-                    onBackground = Color(0xFFF3F7FC),
-                    onSurface = Color(0xFFF3F7FC)
-                )
-            ) {
-                CyberQuestApp()
+            val context = LocalContext.current
+            var dark by remember { mutableStateOf(context.getSharedPreferences("cyberquest_local", 0).getBoolean("theme_dark", true)) }
+            CyberQuestTheme(dark = dark) {
+                CyberQuestApp(dark = dark, onToggleTheme = {
+                    dark = !dark
+                    context.getSharedPreferences("cyberquest_local", 0).edit().putBoolean("theme_dark", dark).apply()
+                })
             }
         }
     }
 }
 
 @Composable
-private fun CyberQuestApp() {
-    val context = LocalContext.current
+private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
+    val context = LocalContext.current.applicationContext
     var questions by remember { mutableStateOf<List<InterviewQuestion>>(emptyList()) }
+    var profile by remember { mutableStateOf<LocalProfile?>(null) }
+    var progress by remember { mutableStateOf(LearningProgress(0, 0, emptySet(), null, false)) }
+    var remembered by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember { mutableStateOf(true) }
-    var savedIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
-    var selectedCategory by remember { mutableStateOf("All topics") }
-    var search by remember { mutableStateOf("") }
-    var savedTab by remember { mutableStateOf(false) }
-    var shuffled by remember { mutableStateOf(false) }
+    var route by remember { mutableStateOf("home") }
+    var activeCategory by remember { mutableStateOf("") }
+    var activeTopic by remember { mutableStateOf<InterviewQuestion?>(null) }
+    var lessonStep by remember { mutableIntStateOf(0) }
+    var practiceCategory by remember { mutableStateOf("") }
+    var flashCategory by remember { mutableStateOf("All topics") }
+    var notesCategory by remember { mutableStateOf("All topics") }
+    var difficulty by remember { mutableStateOf("Easy") }
+    var quizItems by remember { mutableStateOf<List<QuizItem>>(emptyList()) }
+    var quizIndex by remember { mutableIntStateOf(0) }
+    var quizScore by remember { mutableIntStateOf(0) }
+    var selectedAnswer by remember { mutableStateOf<String?>(null) }
+    var mentorDraft by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        savedIds = context.getSharedPreferences("cyberquest", 0)
-            .getStringSet("saved_questions", emptySet())
-            .orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
-        questions = withContext(Dispatchers.IO) {
-            val json = context.assets.open("questions.json").bufferedReader().use { it.readText() }
-            val array = JSONArray(json)
-            List(array.length()) { index ->
-                val item = array.getJSONObject(index)
-                InterviewQuestion(
-                    id = item.getInt("id"),
-                    category = item.getString("category"),
-                    topic = item.getString("topic"),
-                    question = item.getString("question"),
-                    answer = item.getString("answer")
-                )
-            }
+        questions = withContext(Dispatchers.IO) { loadQuestionBank(context) }
+        profile = LocalProfileStore.current(context)
+        profile?.let {
+            LocalProfileStore.touchSession(context, it)
+            progress = LocalProfileStore.progress(context, it)
+            remembered = LocalProfileStore.remembered(context, it)
         }
         loading = false
     }
-
-    val categories = remember(questions) { questions.map { it.category }.distinct().sorted() }
-    val filtered = remember(questions, selectedCategory, search, savedIds, savedTab, shuffled) {
-        val matching = questions.asSequence()
-            .filter { selectedCategory == "All topics" || it.category == selectedCategory }
-            .filter { !savedTab || it.id in savedIds }
-            .filter {
-                search.isBlank() || it.question.contains(search, true) ||
-                    it.answer.contains(search, true) || it.topic.contains(search, true) ||
-                    it.category.contains(search, true)
-            }.toList()
-        if (shuffled) matching.shuffled() else matching
+    LaunchedEffect(profile) {
+        profile?.let { user ->
+            LocalProfileStore.touchSession(context, user)
+            progress = LocalProfileStore.progress(context, user)
+            remembered = LocalProfileStore.remembered(context, user)
+        }
     }
 
-    Scaffold(
-        containerColor = Ink,
-        bottomBar = {
-            NavigationBar(containerColor = Panel, contentColor = Muted) {
-                NavigationBarItem(
-                    selected = !savedTab,
-                    onClick = { savedTab = false },
-                    icon = { Icon(Icons.Default.Security, contentDescription = null) },
-                    label = { Text("Explore") }
-                )
-                NavigationBarItem(
-                    selected = savedTab,
-                    onClick = { savedTab = true },
-                    icon = { Icon(Icons.Default.Bookmark, contentDescription = null) },
-                    label = { Text("Saved · ${savedIds.size}") }
-                )
+    val categories = remember(questions) { questions.map { it.category }.distinct().sorted() }
+    val topicCards = remember(questions) { questions.filter { it.isConceptCard() } }
+    LaunchedEffect(categories) {
+        if (practiceCategory.isBlank() && categories.isNotEmpty()) practiceCategory = categories.first()
+    }
+
+    fun refreshProgress() {
+        profile?.let {
+            progress = LocalProfileStore.progress(context, it)
+            remembered = LocalProfileStore.remembered(context, it)
+        }
+    }
+
+    fun beginLesson(topic: InterviewQuestion) {
+        activeTopic = topic
+        activeCategory = topic.category
+        lessonStep = 0
+        route = "lesson"
+    }
+
+    fun startQuiz(category: String) {
+        activeCategory = category
+        val categoryPool = questions.filter { it.category == category }
+        val difficultyPool = categoryPool.filter {
+            val form = (it.id - 1) % 10
+            when (difficulty) {
+                "Easy" -> form == 0
+                "Medium" -> form in 1..6
+                else -> form in 7..9
             }
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding)
-                .background(Brush.verticalGradient(listOf(Color(0xFF0B1A2B), Ink)))
-        ) {
-            Header()
-            if (loading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Cyan)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        HeroCard(questionCount = questions.size, categoryCount = categories.size)
-                        Spacer(Modifier.height(16.dp))
-                        OutlinedTextField(
-                            value = search,
-                            onValueChange = { search = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            placeholder = { Text("Search questions, answers, topics…", color = Muted) },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Cyan) },
-                            shape = RoundedCornerShape(16.dp)
+        val source = difficultyPool.ifEmpty { categoryPool }
+        val chosen = source.shuffled().distinctBy { it.topic }.take(5)
+        quizItems = chosen.map { question ->
+            val distractors = source.asSequence().filter { it.topic != question.topic && it.answer != question.answer }
+                .map { it.answer }.distinct().shuffled().take(3).toList()
+            val fallback = categoryPool.asSequence().filter { it.topic != question.topic && it.answer != question.answer }
+                .map { it.answer }.distinct().shuffled().take(3 - distractors.size).toList()
+            QuizItem(question, question.answer, (listOf(question.answer) + distractors + fallback).distinct().shuffled())
+        }
+        quizIndex = 0
+        quizScore = 0
+        selectedAnswer = null
+        route = "quiz"
+    }
+
+    fun nextQuizQuestion() {
+        val current = quizItems.getOrNull(quizIndex)
+        if (current != null && selectedAnswer == current.correctAnswer) quizScore += 1
+        if (quizIndex + 1 < quizItems.size) {
+            quizIndex += 1
+            selectedAnswer = null
+        } else {
+            profile?.let { LocalProfileStore.addXp(context, it, quizScore * 5 + 5) }
+            refreshProgress()
+            quizIndex = quizItems.size
+        }
+    }
+
+    if (loading) {
+        CyberBackground {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalCyberPalette.current.neon) }
+        }
+        return
+    }
+
+    val user = profile
+    if (user == null) {
+        AuthScreen(dark, onToggleTheme) { authenticated ->
+            profile = authenticated
+            route = "home"
+        }
+        return
+    }
+
+    val rootRoutes = setOf("home", "learn", "practice", "cards", "profile")
+    BackHandler(enabled = route !in rootRoutes) {
+        route = when (route) {
+            "category" -> "learn"
+            "lesson", "lesson-complete" -> "category"
+            "quiz" -> "practice"
+            "mentor", "notes" -> "home"
+            "voice" -> if (activeTopic != null) "lesson" else "home"
+            else -> "home"
+        }
+    }
+    val activeTab = when (route) {
+        "learn", "category", "lesson", "lesson-complete" -> "learn"
+        "practice", "quiz" -> "practice"
+        "cards" -> "cards"
+        "profile" -> "profile"
+        else -> "home"
+    }
+
+    CyberBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                if (route in rootRoutes) {
+                    val c = LocalCyberPalette.current
+                    NavigationBar(containerColor = c.backgroundAlt.copy(alpha = 0.96f), contentColor = c.secondaryText) {
+                        val tabs = listOf(
+                            Triple("home", "Home", Icons.Default.Home),
+                            Triple("learn", "Learn", Icons.Default.School),
+                            Triple("practice", "Practice", Icons.Default.Quiz),
+                            Triple("cards", "Cards", Icons.Default.Bookmark),
+                            Triple("profile", "Profile", Icons.Default.Person)
                         )
-                        Spacer(Modifier.height(10.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item {
-                                FilterChip(
-                                    selected = selectedCategory == "All topics",
-                                    onClick = { selectedCategory = "All topics" },
-                                    label = { Text("All topics") }
-                                )
-                            }
-                            items(categories) { category ->
-                                FilterChip(
-                                    selected = selectedCategory == category,
-                                    onClick = { selectedCategory = category },
-                                    label = { Text(category, maxLines = 1) }
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 15.dp, bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(if (savedTab) "Your saved questions" else "Interview practice", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                Text("${filtered.size} questions", color = Muted, fontSize = 13.sp)
-                            }
-                            TextButton(onClick = { shuffled = !shuffled }) {
-                                Icon(Icons.Default.Shuffle, contentDescription = null, tint = Cyan, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(if (shuffled) "In order" else "Mix it up", color = Cyan)
-                            }
-                        }
-                    }
-                    if (filtered.isEmpty()) {
-                        item { EmptyState(savedTab, search) }
-                    } else {
-                        items(filtered, key = { it.id }) { question ->
-                            QuestionCard(
-                                question = question,
-                                saved = question.id in savedIds,
-                                onToggleSaved = {
-                                    val updated = if (question.id in savedIds) savedIds - question.id else savedIds + question.id
-                                    savedIds = updated
-                                    context.getSharedPreferences("cyberquest", 0).edit()
-                                        .putStringSet("saved_questions", updated.map(Int::toString).toSet()).apply()
-                                }
+                        tabs.forEach { (target, label, icon) ->
+                            NavigationBarItem(
+                                selected = activeTab == target,
+                                onClick = { route = target },
+                                icon = { Icon(icon, contentDescription = null) },
+                                label = { Text(label) }
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Header() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 17.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(Cyan, Violet))),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.Security, contentDescription = null, tint = Ink) }
-        Spacer(Modifier.width(11.dp))
-        Column {
-            Text("CYBERQUEST", fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, fontSize = 16.sp)
-            Text("VAPT INTERVIEW LAB", color = Muted, fontSize = 10.sp, letterSpacing = 1.7.sp)
-        }
-    }
-}
-
-@Composable
-private fun HeroCard(questionCount: Int, categoryCount: Int) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF19334A), Color(0xFF17213C), Panel)))) {
-            Column(Modifier.padding(20.dp)) {
-                Surface(color = Color(0x3346E0D0), shape = CircleShape) {
-                    Text("FIELD NOTES  /  VAPT", modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp), color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("Think like a tester.", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Practice the questions that shape real assessments.", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(17.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    StatPill("$questionCount", "questions")
-                    StatPill("$categoryCount", "categories")
-                    StatPill("Offline", "ready")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatPill(value: String, label: String) {
-    Column(Modifier.clip(RoundedCornerShape(13.dp)).background(Color(0x33101E30)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(value, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-        Text(label, color = Muted, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun QuestionCard(question: InterviewQuestion, saved: Boolean, onToggleSaved: () -> Unit) {
-    var expanded by remember(question.id) { mutableStateOf(false) }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(question.category.uppercase(), color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(7.dp))
-                    Text(question.question, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp)
-                }
-                IconButton(onClick = onToggleSaved, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        contentDescription = if (saved) "Remove saved question" else "Save question",
-                        tint = if (saved) Cyan else Muted
+        ) { padding ->
+            AnimatedContent(
+                targetState = route,
+                modifier = Modifier.fillMaxSize().padding(padding),
+                transitionSpec = { fadeIn(tween(230)) togetherWith fadeOut(tween(120)) },
+                label = "app-route"
+            ) { destination ->
+                when (destination) {
+                    "home" -> HomeDashboard(
+                        profile = user,
+                        progress = progress,
+                        categories = categories,
+                        totalTopics = topicCards.size,
+                        onLearn = { route = "learn" },
+                        onPractice = { route = "practice" },
+                        onCards = { route = "cards" },
+                        onNotes = { notesCategory = "All topics"; route = "notes" },
+                        onMentor = { mentorDraft = null; route = "mentor" },
+                        onVoice = { route = "voice" },
+                        onProfile = { route = "profile" }
+                    )
+                    "learn" -> LearningCategoriesScreen(categories, questions, progress.completedTopics, onBack = { route = "home" }, onCategory = { activeCategory = it; route = "category" })
+                    "category" -> CategoryDetailScreen(
+                        category = activeCategory,
+                        topics = questions,
+                        completed = progress.completedTopics,
+                        onBack = { route = "learn" },
+                        onLesson = ::beginLesson,
+                        onPractice = { practiceCategory = activeCategory; route = "practice" },
+                        onQuiz = { practiceCategory = activeCategory; startQuiz(activeCategory) }
+                    )
+                    "lesson" -> {
+                        val topic = activeTopic
+                        if (topic == null) route = "learn" else GuidedLessonScreen(
+                            question = topic,
+                            conceptQuestions = questions.filter { it.topic == topic.topic && it.category == topic.category },
+                            step = lessonStep,
+                            onStep = { lessonStep = it },
+                            onBack = { route = "category" },
+                            onComplete = {
+                                LocalProfileStore.completeLesson(context, user, topic.topic)
+                                refreshProgress()
+                                route = "lesson-complete"
+                            }
+                        )
+                    }
+                    "lesson-complete" -> LessonCompleteScreen(
+                        topic = activeTopic,
+                        categoryDone = questions.count { it.category == activeCategory && it.isConceptCard() && it.topic in progress.completedTopics },
+                        onQuiz = { practiceCategory = activeCategory; startQuiz(activeCategory) },
+                        onNext = {
+                            val next = questions.firstOrNull { it.category == activeCategory && it.isConceptCard() && it.topic !in progress.completedTopics }
+                            if (next != null) beginLesson(next) else route = "category"
+                        },
+                        onCategory = { route = "category" }
+                    )
+                    "practice" -> PracticeScreen(
+                        categories = categories,
+                        questions = questions,
+                        selectedCategory = practiceCategory,
+                        onCategory = { practiceCategory = it },
+                        difficulty = difficulty,
+                        onDifficulty = { difficulty = it },
+                        onQuiz = { startQuiz(practiceCategory) }
+                    )
+                    "quiz" -> QuizScreen(
+                        items = quizItems,
+                        index = quizIndex,
+                        score = quizScore,
+                        selected = selectedAnswer,
+                        onSelect = { if (selectedAnswer == null) selectedAnswer = it },
+                        onNext = ::nextQuizQuestion,
+                        onExit = { route = "practice" }
+                    )
+                    "cards" -> FlashcardsScreen(
+                        cards = topicCards,
+                        categories = categories,
+                        remembered = remembered,
+                        selectedCategory = flashCategory,
+                        onCategory = { flashCategory = it },
+                        onRemember = { topic, known -> LocalProfileStore.markRemembered(context, user, topic, known); refreshProgress() }
+                    )
+                    "notes" -> StudyNotesScreen(
+                        topics = topicCards,
+                        categories = categories,
+                        selectedCategory = notesCategory,
+                        onCategory = { notesCategory = it },
+                        onBack = { route = "home" }
+                    )
+                    "profile" -> ProfileSettingsScreen(
+                        profile = user, progress = progress, dark = dark, onToggleTheme = onToggleTheme,
+                        onSignOut = { LocalProfileStore.signOut(context); profile = null; route = "home" }
+                    )
+                    "mentor" -> CyberMentorScreen(questions, mentorDraft, onBack = { route = "home" }, onVoice = { route = "voice" })
+                    "voice" -> VoiceLearningScreen(
+                        lessonText = activeTopic?.answer?.substringBefore(" In an interview") ?: "Cybersecurity assessments begin with written authorization and a clear scope. Gather evidence safely, validate findings manually, explain impact, and retest after remediation.",
+                        onBack = { route = if (activeTopic != null) "lesson" else "home" },
+                        onAskMentor = { mentorDraft = it; route = "mentor" }
+                    )
+                    else -> HomeDashboard(
+                        profile = user, progress = progress, categories = categories, totalTopics = topicCards.size,
+                        onLearn = { route = "learn" }, onPractice = { route = "practice" }, onCards = { route = "cards" },
+                        onNotes = { notesCategory = "All topics"; route = "notes" },
+                        onMentor = { mentorDraft = null; route = "mentor" }, onVoice = { route = "voice" }, onProfile = { route = "profile" }
                     )
                 }
             }
-            AnimatedVisibility(visible = expanded) {
-                Column {
-                    Spacer(Modifier.height(13.dp))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF26384C)))
-                    Spacer(Modifier.height(12.dp))
-                    Text("ANSWER", color = Violet, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Spacer(Modifier.height(5.dp))
-                    Text(question.answer, color = Color(0xFFD1DCE8), fontSize = 14.sp, lineHeight = 21.sp)
-                }
-            }
-            if (!expanded) {
-                Text("Tap to reveal answer", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-            }
         }
     }
 }
 
 @Composable
-private fun EmptyState(savedTab: Boolean, search: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 42.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(if (savedTab && search.isBlank()) "Nothing saved yet" else "No matches found", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(5.dp))
-        Text("Save a question or try another search.", color = Muted, fontSize = 13.sp)
+private fun LessonCompleteScreen(topic: InterviewQuestion?, categoryDone: Int, onQuiz: () -> Unit, onNext: () -> Unit, onCategory: () -> Unit) {
+    val c = LocalCyberPalette.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        ScreenTopBar("Lesson complete", "A new idea added to your toolkit", onBack = onCategory)
+        Spacer(Modifier.height(24.dp))
+        Surface(shape = CircleShape, color = c.primary.copy(alpha = 0.18f), border = androidx.compose.foundation.BorderStroke(1.dp, c.violet)) {
+            Box(Modifier.size(74.dp), contentAlignment = Alignment.Center) { Text("+20", color = c.neon, fontWeight = FontWeight.Black, fontSize = 22.sp) }
+        }
+        Text(topic?.topic ?: "Great work", color = c.text, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+        Text("You finished a visual lesson and earned 20 XP.", color = c.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
+        Spacer(Modifier.height(20.dp))
+        if (categoryDone > 0 && categoryDone % 3 == 0) {
+            GlowPanel {
+                Column(Modifier.padding(17.dp)) {
+                    Text("PRACTICE CHECKPOINT UNLOCKED", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    Text("Three lessons down. Try a guided practice, then a category quiz to strengthen recall.", color = c.text, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 7.dp))
+                    Text("Practice is available from the bottom navigation.", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            NeonAction("Take a category quiz", onQuiz, icon = { Icon(Icons.Default.Quiz, null) })
+            Spacer(Modifier.height(8.dp))
+        }
+        NeonAction("Next visual lesson", onNext, icon = { Icon(Icons.Default.School, null) })
+        TextButton(onClick = onCategory) { Text("Back to category", color = c.secondaryText) }
     }
 }
