@@ -191,7 +191,7 @@ fun GlowPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = c.card),
         border = androidx.compose.foundation.BorderStroke(1.dp, c.border)
     ) {
-        Box(Modifier.background(Brush.linearGradient(listOf(c.elevated.copy(alpha = 0.72f), c.card, c.backgroundAlt.copy(alpha = 0.9f)))) { content() }
+        Box(Modifier.background(Brush.linearGradient(listOf(c.elevated.copy(alpha = 0.72f), c.card, c.backgroundAlt.copy(alpha = 0.9f))))) { content() }
     }
 }
 
