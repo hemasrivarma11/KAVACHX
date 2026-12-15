@@ -72,12 +72,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberquest.vapt.data.InterviewQuestion
+import com.cyberquest.vapt.data.lessonModule
 import com.cyberquest.vapt.data.LearningProgress
 import com.cyberquest.vapt.data.LocalProfile
 import com.cyberquest.vapt.data.VisualStage
 import com.cyberquest.vapt.data.isConceptCard
 import com.cyberquest.vapt.data.memoryHook
-import com.cyberquest.vapt.data.visualStages
 
 @Composable
 fun HomeDashboard(
@@ -292,46 +292,81 @@ private fun TopicRoadmapCard(question: InterviewQuestion, isDone: Boolean, onCli
 @Composable
 fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<InterviewQuestion>, step: Int, onStep: (Int) -> Unit, onBack: () -> Unit, onComplete: () -> Unit) {
     val c = LocalCyberPalette.current
-    val stages = remember(question.category, question.topic) { visualStages(question.category, question.topic) }
-    val progress by animateFloatAsState((step + 1) / 4f, label = "lesson-progress")
+    val module = remember(question.category, question.topic, question.answer) { lessonModule(question) }
+    val stages = module.flow
+    val progress by animateFloatAsState((step + 1) / 6f, label = "lesson-progress")
+    val lessonSteps = listOf("Learn", "See it", "Attack types", "Defend", "Remember", "Practice")
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("${step + 1} / 4 · ${question.topic}", listOf("Concept", "Visualize", "Remember", "Practice")[step], onBack)
+        ScreenTopBar("${step + 1} / 6 · ${question.topic}", lessonSteps[step], onBack)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
         AnimatedContent(targetState = step, modifier = Modifier.weight(1f), label = "lesson-step") { current ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
                 when (current) {
                     0 -> {
-                        LessonEyebrow("CORE IDEA")
+                        LessonEyebrow("THE FULL IDEA")
                         Text(question.topic, color = c.text, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(12.dp))
-                        GlowPanel { Text(question.answer.substringBefore(" In an interview"), Modifier.padding(18.dp), color = c.text, fontSize = 15.sp, lineHeight = 23.sp) }
-                        Spacer(Modifier.height(14.dp))
-                        LearningTakeaway("INTERVIEW TIP", "Explain the concept, name its security impact, then connect it to a safe way to validate it.")
+                        GlowPanel {
+                            Column(Modifier.padding(18.dp)) {
+                                Text("WHAT IT IS", color = c.neon, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                                Text(module.overview, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 7.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        LearningTakeaway("WHY IT MATTERS", module.whyItMatters)
+                        Spacer(Modifier.height(12.dp))
+                        LearningTakeaway("ASSESSOR'S LENS", "Ask: what is the asset, where is the trust boundary, what evidence proves the behavior, and what is the safest validation method within scope?")
                     }
                     1 -> {
-                        LessonEyebrow("SEE THE CONNECTION")
-                        Text("Follow the signal", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        Text("Tap each stage to see how ${question.topic} fits into the assessment path.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                        LessonEyebrow("AN INTERACTIVE STORY")
+                        Text("Watch ${question.topic} unfold", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("Tap a scene. Each topic has its own path, cause, consequence, and control.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                         Spacer(Modifier.height(16.dp))
                         VisualStageDiagram(stages)
                     }
                     2 -> {
-                        LessonEyebrow("MEMORY HOOK")
-                        Text("Make it stick", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        LessonEyebrow("RECOGNIZE THE PATTERN")
+                        Text("Same family, different paths", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(12.dp))
+                        GlowPanel {
+                            Column(Modifier.padding(18.dp)) {
+                                Text("RELATED FORMS & WHAT CHANGES", color = c.pink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(module.variants, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        LearningTakeaway("COMPARE", "For each form, say what changes: the entry point, trust boundary, victim, or impact. That is how you avoid treating every finding as the same attack.")
+                    }
+                    3 -> {
+                        LessonEyebrow("TURN KNOWLEDGE INTO DEFENSE")
+                        Text("Break the chain", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(12.dp))
+                        GlowPanel {
+                            Column(Modifier.padding(18.dp)) {
+                                Text("PREVENT · DETECT · LIMIT", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(module.defenses, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        LearningTakeaway("SAFE VALIDATION", "Confirm written permission and target scope. Use a controlled account or lab, choose the least intrusive check, and stop if systems behave unexpectedly.")
+                    }
+                    4 -> {
+                        LessonEyebrow("A MEMORY CUE FOR THIS TOPIC")
+                        Text("Build a retrieval hook", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(12.dp))
                         GlowPanel {
                             Column(Modifier.padding(18.dp)) {
                                 Icon(Icons.Default.Lightbulb, null, tint = c.pink, modifier = Modifier.size(24.dp))
-                                Text(memoryHook(question.topic, question.category), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text(module.memory, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 10.dp))
                             }
                         }
                         Spacer(Modifier.height(13.dp))
-                        LearningTakeaway("RECALL ROUTINE", "Say the memory hook out loud, cover the definition, and explain the idea in your own words.")
+                        LearningTakeaway("ACTIVE RECALL", "Hide this screen. Explain the cause, impact, one variant, and two defenses from memory. Then reopen it and correct the gaps.")
                     }
                     else -> {
                         LessonEyebrow("QUICK PRACTICE")
-                        Text("Try before you peek", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 3 } ?: question
+                        Text("Now try a question", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 8 } ?: conceptQuestions.lastOrNull() ?: question
                         Text(practice.question, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                         LearningTakeaway("THINK IT THROUGH", "Start with scope, identify evidence, then explain the impact and the next safe action.")
                         var answerVisible by remember(question.topic) { mutableStateOf(false) }
@@ -345,7 +380,7 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
             if (step > 0) {
                 TextButton(onClick = { onStep(step - 1) }, modifier = Modifier.weight(0.75f)) { Text("Back", color = c.secondaryText) }
             }
-            NeonAction(if (step == 3) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < 3) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == 3) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
+            NeonAction(if (step == 5) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < 5) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == 5) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
         }
     }
 }

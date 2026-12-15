@@ -9,6 +9,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -34,7 +36,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
@@ -44,10 +50,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.keyframes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -67,10 +81,23 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.cyberquest.vapt.data.InterviewQuestion
 import com.cyberquest.vapt.data.isConceptCard
-import kotlinx.coroutines.launch
+import com.cyberquest.vapt.data.lessonModule
 import java.util.Locale
 
 private data class MentorMessage(val fromUser: Boolean, val text: String)
+private data class MentorTask(val text: String, val complete: Boolean = false)
+
+private fun readMentorTasks(context: android.content.Context): List<MentorTask> = runCatching {
+    val raw = context.getSharedPreferences("cyberquest_mentor", 0).getString("tasks", "[]") ?: "[]"
+    val json = JSONArray(raw)
+    List(json.length()) { index -> json.getJSONObject(index).let { MentorTask(it.getString("text"), it.optBoolean("complete")) } }
+}.getOrDefault(emptyList())
+
+private fun writeMentorTasks(context: android.content.Context, tasks: List<MentorTask>) {
+    val json = JSONArray()
+    tasks.forEach { json.put(JSONObject().put("text", it.text).put("complete", it.complete)) }
+    context.getSharedPreferences("cyberquest_mentor", 0).edit().putString("tasks", json.toString()).apply()
+}
 
 @Composable
 fun CyberMentorScreen(
@@ -83,8 +110,56 @@ fun CyberMentorScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val messages = remember { mutableStateListOf<MentorMessage>() }
+    var mode by remember { mutableStateOf("Ask") }
     var draft by remember(initialPrompt) { mutableStateOf(initialPrompt.orEmpty()) }
     var sentInitial by remember { mutableStateOf(false) }
+    var autoSpeak by remember { mutableStateOf(true) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var pendingSpeech by remember { mutableStateOf<String?>(null) }
+    var tasks by remember { mutableStateOf(readMentorTasks(context)) }
+    var taskDraft by remember { mutableStateOf("") }
+    var timeDraft by remember { mutableStateOf("") }
+    var breathing by remember { mutableStateOf(false) }
+    var breathPhase by remember { mutableStateOf("Breathe in") }
+    val tts = remember(context) { TextToSpeech(context) { ttsReady = it == TextToSpeech.SUCCESS } }
+    DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
+    LaunchedEffect(ttsReady, pendingSpeech) {
+        val text = pendingSpeech
+        if (ttsReady && text != null) {
+            pendingSpeech = null
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mentor-answer")
+        }
+    }
+    LaunchedEffect(breathing) {
+        if (breathing) {
+            while (true) {
+                breathPhase = "Breathe in slowly"
+                kotlinx.coroutines.delay(4000)
+                breathPhase = "Breathe out gently"
+                kotlinx.coroutines.delay(6000)
+            }
+        } else breathPhase = "Ready when you are"
+    }
+    val breathAnimation = rememberInfiniteTransition(label = "breathing-guide")
+    val breathScale by breathAnimation.animateFloat(
+        initialValue = 0.78f, targetValue = 0.78f,
+        animationSpec = infiniteRepeatable(keyframes { durationMillis = 10000; 1.08f at 4000; 0.78f at 10000 }, repeatMode = RepeatMode.Restart), label = "breath-scale"
+    )
+
+    fun speak(text: String) {
+        if (ttsReady) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mentor-answer") else pendingSpeech = text
+    }
+
+    fun addTask() {
+        val clean = taskDraft.trim()
+        if (clean.isNotEmpty()) {
+            val scheduled = timeDraft.trim().takeIf { it.isNotEmpty() }?.let { "$it · $clean" } ?: clean
+            tasks = tasks + MentorTask(scheduled)
+            writeMentorTasks(context, tasks)
+            taskDraft = ""
+            timeDraft = ""
+        }
+    }
 
     fun answer(prompt: String) {
         val clean = prompt.trim()
@@ -97,12 +172,19 @@ fun CyberMentorScreen(
                 question.topic.lowercase().split(Regex("[^a-z0-9]+"))
                     .filter { it.length > 2 && normalized.contains(it) }.size
             }?.takeIf { q -> q.topic.lowercase().split(Regex("[^a-z0-9]+" )).any { it.length > 3 && normalized.contains(it) } }
-        val response = if (match != null) {
-            "${match.topic}: ${match.answer.substringBefore(" In an interview")}\n\nFor an assessment, verify the condition only within written scope and record enough evidence to support the impact. Open the matching visual lesson from Learn to practise the concept."
-        } else {
-            "I couldn't find a close topic match in this offline question bank. Try naming a concept such as SQL injection, CVSS, Nmap, or least privilege. For real testing, confirm written authorization and scope first."
+        val response = when {
+            listOf("stress", "overwhelmed", "anxious", "tense", "panic").any(normalized::contains) ->
+                "That sounds like a lot to carry right now. Let's make the next step smaller: pause for a few slow breaths, then write down just one thing that must happen next. You can use the Reset tab for a short breathing guide or Plan to turn the task into a manageable checklist. If you feel unsafe or this distress feels urgent, contact someone you trust or local professional support."
+            listOf("schedule", "plan my day", "study plan", "organize", "organise", "todo", "to-do").any(normalized::contains) ->
+                "Let's make a realistic plan. Pick one priority, give it a focused 25-minute block, then take a 5-minute break. Add the next two tasks in Plan, include time estimates, and leave a buffer for review. A short finished list is more useful than an overloaded schedule."
+            match != null -> {
+                val lesson = lessonModule(match)
+                "${match.topic}\n\n${lesson.overview}\n\nWHY IT MATTERS\n${lesson.whyItMatters}\n\nRELATED FORMS\n${lesson.variants}\n\nDEFENSE\n${lesson.defenses}\n\nMEMORY CUE\n${lesson.memory}"
+            }
+            else -> "I couldn't find a close topic match in this offline curriculum. Try naming a concept such as SQL injection, CVSS, Nmap, or least privilege. You can also ask for a simple study plan or use the Reset tab for a breathing pause. For real testing, confirm written authorization and scope first."
         }
         messages.add(MentorMessage(false, response))
+        if (autoSpeak) speak(response)
     }
 
     if (initialPrompt != null && !sentInitial) {
@@ -112,15 +194,22 @@ fun CyberMentorScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("AI Cyber Mentor", "Offline question-bank tutor", onBack, trailing = {
+        ScreenTopBar("Cyber Mentor", "Learn · plan · reset", onBack, trailing = {
             IconButton(onClick = onVoice) { Icon(Icons.Default.Mic, contentDescription = "Open voice learning", tint = c.neon) }
         })
-        if (messages.isEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Ask", "Plan", "Reset").forEach { tab ->
+                FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) }, leadingIcon = if (tab == "Reset") ({ Icon(Icons.Default.SelfImprovement, null) }) else null)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { autoSpeak = !autoSpeak }) { Icon(Icons.Default.VolumeUp, null, tint = if (autoSpeak) c.neon else c.muted); Text(if (autoSpeak) "Voice on" else "Voice off", color = c.secondaryText, fontSize = 10.sp) }
+        }
+        if (mode == "Ask" && messages.isEmpty()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(18.dp))
                 HologramOrb(size = 162.dp)
                 Text("Ask. See. Understand.", color = c.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text("This offline mentor finds concise explanations in your VAPT bank.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                Text("Ask a topic, get a full explanation, and hear the answer aloud.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                 Spacer(Modifier.height(20.dp))
                 listOf("Explain SQL injection", "What does CVSS tell me?", "How do I validate a scanner finding?").forEach { prompt ->
                     Surface(
@@ -129,14 +218,57 @@ fun CyberMentorScreen(
                     ) { Text(prompt, color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(13.dp)) }
                 }
             }
-        } else {
+        } else if (mode == "Ask") {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 15.dp)) {
                 items(messages) { message ->
-                    MentorBubble(message, onCopy = { clipboard.setText(AnnotatedString(message.text)) })
+                    MentorBubble(message, onCopy = { clipboard.setText(AnnotatedString(message.text)) }, onSpeak = { speak(message.text) })
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (mode == "Plan") {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                HologramOrb(Modifier.align(Alignment.CenterHorizontally), 105.dp)
+                Text("Make the next step doable", color = c.text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Build a study or daily checklist. Your tasks stay on this device.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 13.dp))
+                GlowPanel {
+                    Column(Modifier.padding(12.dp)) {
+                        OutlinedTextField(value = timeDraft, onValueChange = { timeDraft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Time or duration (optional)", color = c.muted) }, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.violet, unfocusedBorderColor = c.border, focusedTextColor = c.text, unfocusedTextColor = c.text))
+                        OutlinedTextField(value = taskDraft, onValueChange = { taskDraft = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text("Add one task", color = c.muted) }, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = c.violet, unfocusedBorderColor = c.border, focusedTextColor = c.text, unfocusedTextColor = c.text))
+                        TextButton(onClick = ::addTask, modifier = Modifier.align(Alignment.End)) { Icon(Icons.Default.Add, null, tint = c.neon); Text("Add task", color = c.neon) }
+                    }
+                }
+                if (tasks.isEmpty()) {
+                    Surface(color = c.primary.copy(alpha = 0.10f), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("A GENTLE START", color = c.neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text("Choose one important task, estimate the time, and add a small break after it.", color = c.secondaryText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+                tasks.forEachIndexed { index, task ->
+                    Surface(color = c.card, shape = RoundedCornerShape(15.dp), border = androidx.compose.foundation.BorderStroke(1.dp, c.border), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Row(Modifier.padding(start = 8.dp, end = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { val updated = tasks.toMutableList().also { it[index] = task.copy(complete = !task.complete) }; tasks = updated; writeMentorTasks(context, updated) }) { Icon(Icons.Default.CheckCircle, null, tint = if (task.complete) c.success else c.muted) }
+                            Text(task.text, color = if (task.complete) c.muted else c.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { val updated = tasks.toMutableList().also { it.removeAt(index) }; tasks = updated; writeMentorTasks(context, updated) }) { Icon(Icons.Default.Delete, null, tint = c.muted) }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+        }
+        if (mode == "Reset") {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Surface(shape = CircleShape, color = c.primary.copy(alpha = 0.17f), border = androidx.compose.foundation.BorderStroke(1.dp, c.border), modifier = Modifier.graphicsLayer { val scale = if (breathing) breathScale else 0.88f; scaleX = scale; scaleY = scale }) {
+                    Box(Modifier.size(172.dp), contentAlignment = Alignment.Center) { Text(if (breathing) breathPhase else "Pause", color = c.neon, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                }
+                Text("Give your attention a reset", color = c.text, fontWeight = FontWeight.Bold, fontSize = 21.sp, modifier = Modifier.padding(top = 23.dp))
+                Text("Try a gentle breathing rhythm: breathe in as the circle grows, then breathe out as it shrinks. Stop whenever you want.", color = c.secondaryText, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                NeonAction(if (breathing) "Pause reset" else "Begin breathing guide", onClick = { breathing = !breathing }, modifier = Modifier.padding(top = 18.dp), icon = { Icon(Icons.Default.SelfImprovement, null) })
+                Text("This is a brief wellbeing exercise, not medical care. If you feel unsafe or in immediate danger, contact local emergency or professional support.", color = c.muted, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 16.dp))
+            }
+        }
+        if (mode == "Ask") Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
@@ -152,12 +284,12 @@ fun CyberMentorScreen(
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Send, contentDescription = "Send question", tint = Color.White) }
             }
         }
-        Text("Answers are drawn from the local question bank; no cloud AI is configured.", color = c.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+        Text(if (mode == "Ask") "Voice uses your device's built-in text-to-speech. Mentor explanations come from the on-device curriculum." else "Your plan and wellbeing guide work offline.", color = c.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
     }
 }
 
 @Composable
-private fun MentorBubble(message: MentorMessage, onCopy: () -> Unit) {
+private fun MentorBubble(message: MentorMessage, onCopy: () -> Unit, onSpeak: () -> Unit) {
     val c = LocalCyberPalette.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start) {
         Card(
@@ -170,7 +302,10 @@ private fun MentorBubble(message: MentorMessage, onCopy: () -> Unit) {
                 Text(if (message.fromUser) "YOU" else "CYBER MENTOR", color = if (message.fromUser) c.neon else c.pink, fontSize = 9.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
                 Text(message.text, color = c.text, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 5.dp))
                 if (!message.fromUser) {
-                    TextButton(onClick = onCopy, modifier = Modifier.align(Alignment.End)) { Icon(Icons.Default.ContentCopy, null, tint = c.secondaryText, modifier = Modifier.size(14.dp)); Text("Copy", color = c.secondaryText, fontSize = 10.sp) }
+                    Row(Modifier.align(Alignment.End)) {
+                        TextButton(onClick = onSpeak) { Icon(Icons.Default.VolumeUp, null, tint = c.neon, modifier = Modifier.size(15.dp)); Text("Listen", color = c.neon, fontSize = 10.sp) }
+                        TextButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, null, tint = c.secondaryText, modifier = Modifier.size(14.dp)); Text("Copy", color = c.secondaryText, fontSize = 10.sp) }
+                    }
                 }
             }
         }
