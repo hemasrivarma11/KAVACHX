@@ -317,10 +317,10 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
                         VisualStageDiagram(stages)
                     }
                     2 -> {
-                        TopicStoryCards("WHAT'S DIFFERENT?", "🕵️", plainVariants(question.topic, module.variants))
+                        TopicStoryCards("WHAT'S DIFFERENT?", "🕵️", plainVariants(question.topic, module.variants, module.overview))
                     }
                     3 -> {
-                        TopicStoryCards("HOW DO WE STOP IT?", "🛡️", plainDefense(module.defenses), defense = true)
+                        TopicStoryCards("HOW DO WE STOP IT?", "🛡️", plainDefense(question.topic, module.defenses), defense = true)
                     }
                     4 -> {
                         TopicStoryCards("ONE THING TO REMEMBER", "🧠", module.memory, memory = true)
@@ -418,7 +418,7 @@ private fun simpleLesson(topic: String, detail: String): List<String> = when {
     else -> listOf(detail.replace("untrusted input", "text from a user").replace("application", "app").replace("unauthorized", "not allowed").replace("authentication", "sign-in check").replace("authorization", "permission check").replace("vulnerability", "security weakness").replace("mitigation", "protection").take(250), "Think of $topic as one small part of a bigger system. Find where it starts, what it can affect, and which simple safety check keeps it in the right place.")
 }
 
-private fun plainVariants(topic: String, text: String): String = when {
+private fun plainVariants(topic: String, text: String, definition: String): String = when {
     topic.contains("SQL injection", true) -> "Think of a database question with a blank for a name. The unsafe kind joins the name into the instructions. The safe kind keeps the name in its own box. That small difference is the whole attack."
     topic.contains("reflected XSS", true) -> "Reflected: the unsafe text comes back in the very same page. The visitor usually has to open a crafted link."
     topic.contains("stored XSS", true) -> "Stored: the unsafe text is saved, then shown to people later—like a bad comment appearing every time someone opens a page."
@@ -439,32 +439,56 @@ private fun plainVariants(topic: String, text: String): String = when {
     topic.contains("phishing", true) -> "Regular phishing is sent widely. Spear phishing is tailored for one person. Text-message phishing uses SMS. In all cases, check requests through a separate trusted contact."
     topic.contains("password", true) || topic.contains("brute", true) -> "Brute force tries many guesses. A dictionary attack tries common passwords. Credential stuffing tries passwords leaked from other sites. Unique passwords help against all three."
     topic.contains("denial", true) || topic.contains("DDoS", true) -> "One kind floods the network; another tires out a service with lots of work. Both make a site slow or unavailable, but need different defenses."
-    else -> text.replace("untrusted", "user-provided").replace("vulnerable", "unsafe").replace("context", "place").replace("impact", "harm").take(420)
+    topic.contains("TLS", true) || topic.equals("HTTPS", true) -> "HTTP sends web data as readable text. HTTPS wraps it in an encrypted connection and checks the site's identity. A padlock protects the trip, not a hacked device at either end."
+    topic.contains("CVSS", true) -> "CVSS is a technical severity score. It is not the same as business priority: a lower score on an exposed, critical system can need faster action."
+    topic.contains("CVE", true) || topic.contains("CWE", true) -> "CVE names a known, specific vulnerability. CWE names a kind of weakness. One is like a case number; the other is like a category."
+    topic.contains("Nmap", true) || topic.contains("scanner", true) -> "A scanner reports what it can see from its location. It is a clue to check, not proof that a system is vulnerable."
+    topic.contains("reconnaissance", true) || topic.contains("OSINT", true) -> "Passive research uses public information without contacting the target. Active research sends requests to it, so permission and scope matter."
+    topic.contains("risk", true) -> "A weakness is what could go wrong. Risk adds how likely it is and how much harm it could cause."
+    topic.contains("CIA triad", true) -> "Confidentiality keeps secrets private; integrity keeps information correct; availability keeps a service working. A single incident can affect more than one."
+    topic.contains("backup", true) || topic.contains("disaster recovery", true) -> "A backup is a saved copy. Recovery is the plan to restore service. A backup is useful only if it is clean and has been tested."
+    topic.contains("MFA", true) -> "A password is one proof of identity. MFA adds a different kind of proof, so stealing only the password is less likely to be enough."
+    topic.contains("VPN", true) -> "A VPN protects a connection to another network. It does not automatically make every device or website safe."
+    topic.contains("firewall", true) || topic.contains("WAF", true) -> "A firewall filters network traffic by rules. A web application firewall focuses on web requests; neither replaces fixing the app itself."
+    topic.contains("encryption", true) || topic.contains("hash", true) -> "Encryption can be unlocked with a key. Hashing is designed to be one-way. They solve different problems, so do not use one as a substitute for the other."
+    topic.contains("Zero Trust", true) -> "Zero Trust means check each access request instead of trusting someone just because they are already inside the network."
+    else -> "There is no separate attack family to memorize here. Use this quick example: ${definition.substringBefore('.').take(190)}. Ask what evidence would show this is true in a real system."
 }
 
-private fun plainDefense(text: String): String = text
-    .replace("parameterized queries", "prepared database questions")
-    .replace("context-aware output encoding", "show user text as plain text")
-    .replace("least-privilege", "only the permissions needed")
-    .replace("least privilege", "only the permissions needed")
-    .replace("schema validation", "check that the data has the expected shape")
-    .replace("egress", "outgoing connections")
-    .replace("canonicalize", "clean up and check the final file path")
-    .replace("MFA", "an extra sign-in check")
-    .replace("CSRF tokens", "a one-time proof that the person meant to submit the action")
-    .replace("Content Security Policy", "a browser rule that limits what a page may load")
-    .replace("allowlist", "a short list of approved choices")
-    .replace("least-privilege", "only the access needed")
-    .replace("password-specific hashing", "a slow, purpose-built way to store passwords")
-    .replace("prepared statements", "database queries that keep code and typed values separate")
-    .replace("prepared statements with bound parameters", "database queries that keep code and typed values separate")
-    .replace("server-side", "on the server")
-    .replace("outbound", "outgoing")
-    .replace("canonical paths", "clean final file paths")
-    .replace("authentication", "sign-in")
-    .replace("authorization", "permission")
-    .replace("privileges", "permissions")
-    .replace("revoke", "cancel")
+private fun plainDefense(topic: String, text: String): String = when {
+    topic.contains("SQL injection", true) -> "• Keep typed values separate from database instructions.\n\n• Give the database account only the access it needs.\n\n• Check the fix with a safe test."
+    topic.contains("XSS", true) || topic.contains("cross-site scripting", true) -> "• Show user text as text, never as page instructions.\n\n• Use safe page-building tools.\n\n• Protect session cookies as an extra layer."
+    topic.equals("CSRF", true) -> "• Ask for a one-time proof before changing account settings.\n\n• Check where the request came from.\n\n• Use safe cookie settings."
+    topic.contains("IDOR", true) || topic.contains("access control", true) -> "• Check permission for this user, this record, and this action every time.\n\n• Test with two accounts you control.\n\n• Never rely on hidden or hard-to-guess IDs."
+    topic.contains("phishing", true) -> "• Verify urgent requests through a second trusted contact method.\n\n• Use an extra sign-in check.\n\n• Report suspicious messages without blaming the recipient."
+    topic.contains("password", true) -> "• Choose a unique password for each site.\n\n• Add another sign-in check.\n\n• Store passwords with a slow, trusted password-hashing method."
+    topic.contains("SSRF", true) -> "• Let the app contact only approved addresses.\n\n• Check redirects too.\n\n• Block connections to private internal systems."
+    topic.contains("path traversal", true) -> "• Use a file ID instead of a path from the user.\n\n• Check the final path stays inside the allowed folder.\n\n• Limit what files the app account can read."
+    topic.contains("command injection", true) -> "• Avoid passing user text to a command shell.\n\n• Use a fixed program with separate checked inputs.\n\n• Run it with low permissions."
+    topic.contains("ransomware", true) -> "• Keep backups disconnected or protected from changes.\n\n• Practice restoring them.\n\n• Limit account access and keep devices updated."
+    else -> text
+        .replace("parameterized queries", "prepared database questions")
+        .replace("context-aware output encoding", "show user text as plain text")
+        .replace("least-privilege", "only the permissions needed")
+        .replace("least privilege", "only the permissions needed")
+        .replace("schema validation", "check that the data has the expected shape")
+        .replace("egress", "outgoing connections")
+        .replace("canonicalize", "clean up and check the final file path")
+        .replace("MFA", "an extra sign-in check")
+        .replace("CSRF tokens", "a one-time proof that the person meant to submit the action")
+        .replace("Content Security Policy", "a browser rule that limits what a page may load")
+        .replace("allowlist", "a short list of approved choices")
+        .replace("password-specific hashing", "a slow, purpose-built way to store passwords")
+        .replace("prepared statements", "database queries that keep code and typed values separate")
+        .replace("prepared statements with bound parameters", "database queries that keep code and typed values separate")
+        .replace("server-side", "on the server")
+        .replace("outbound", "outgoing")
+        .replace("canonical paths", "clean final file paths")
+        .replace("authentication", "sign-in")
+        .replace("authorization", "permission")
+        .replace("privileges", "permissions")
+        .replace("revoke", "cancel")
+}
 
 private fun lessonPractice(topic: String): Pair<String, String> = when {
     topic.contains("SQL injection", true) -> "A search box shows database errors when unusual text is entered. What would you check, and what is the safer fix?" to "Check whether the app joins typed text into its database instructions. The fix is a prepared query, which keeps the search text separate from the command. Test only on an approved system."
