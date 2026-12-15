@@ -1,5 +1,11 @@
 package com.cyberquest.vapt.ui
 
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Movie
+import android.os.SystemClock
+import android.view.View
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -329,9 +335,51 @@ private fun BiteSizedLesson(topic: String, explanation: String) {
         GlowPanel {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(topicEmoji(topic), fontSize = 31.sp)
+                topicGif(topic)?.let { LessonGif(it, topic) }
                 Text(card, color = c.text, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun LessonGif(asset: String, topic: String) {
+    AndroidView(
+        factory = { context -> LessonGifView(context, asset).apply { contentDescription = "Animated ${topic.lowercase()} illustration" } },
+        modifier = Modifier.fillMaxWidth().height(125.dp).padding(top = 10.dp)
+    )
+}
+
+private class LessonGifView(context: Context, asset: String) : View(context) {
+    private val movie = context.assets.open("learning_gifs/$asset").use(Movie::decodeStream)
+    private val startTime = SystemClock.uptimeMillis()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val gif = movie ?: return
+        if (gif.width() <= 0 || gif.height() <= 0 || width <= 0 || height <= 0) return
+        val scale = minOf(width.toFloat() / gif.width(), height.toFloat() / gif.height())
+        val left = (width - gif.width() * scale) / 2f
+        val top = (height - gif.height() * scale) / 2f
+        val duration = gif.duration().takeIf { it > 0 } ?: 1000
+        gif.setTime(((SystemClock.uptimeMillis() - startTime) % duration).toInt())
+        canvas.save()
+        canvas.translate(left, top)
+        canvas.scale(scale, scale)
+        gif.draw(canvas, 0f, 0f)
+        canvas.restore()
+        postInvalidateOnAnimation()
+    }
+}
+
+private fun topicGif(topic: String): String? {
+    val name = topic.lowercase()
+    return when {
+        listOf("sql injection", "xss", "csrf", "idor", "ssrf", "command injection", "path traversal", "xxe", "clickjacking", "api", "web").any(name::contains) -> "web_flow.gif"
+        listOf("phish", "social engineering", "spear phishing").any(name::contains) -> "phishing_check.gif"
+        listOf("password", "credential", "authentication", "session", "mfa").any(name::contains) -> "account_lock.gif"
+        listOf("network", "nmap", "port", "dns", "vpn", "wireless", "packet", "firewall").any(name::contains) -> "network_path.gif"
+        else -> null
     }
 }
 
