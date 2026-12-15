@@ -118,7 +118,7 @@ private fun quizTopicSimilarity(first: String, second: String): Int {
 }
 
 private fun hideAnswerTopic(answer: String, topic: String): String = answer
-    .replace(Regex(Regex.escape(topic), RegexOption.IGNORE_CASE), "this concept")
+    .replace(Regex("\\b${Regex.escape(topic)}\\b", RegexOption.IGNORE_CASE), "this concept")
     .replace(Regex("\\bFor this concept,\\s*", RegexOption.IGNORE_CASE), "")
 
 @Composable
@@ -188,13 +188,17 @@ private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
             val form = (it.id - 1) % 10
             when (difficulty) {
                 "Easy" -> form == 0
-                "Medium" -> form in 1..6
+                "Medium" -> form in 2..6
                 else -> form in 7..9
             }
         }
         val source = difficultyPool.ifEmpty { categoryPool }
         val chosen = source.shuffled().distinctBy { it.topic }.take(5)
         quizItems = chosen.map { question ->
+            val quizQuestion = if (difficulty == "Easy") question.copy(
+                question = "What does ${question.topic} mean?",
+                answer = question.answer.substringBefore(" In an interview").trim()
+            ) else question
             val candidates = source.asSequence()
                 .filter { it.topic != question.topic && it.answer != question.answer }
                 .distinctBy { it.topic }
@@ -202,13 +206,19 @@ private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
                 .sortedByDescending { it.second }
                 .toList()
             val nearMisses = candidates.take(maxOf(3, candidates.size / 3)).shuffled().take(3)
-                .map { (candidate, _) -> hideAnswerTopic(candidate.answer, candidate.topic) }
+                .map { (candidate, _) ->
+                    val answer = if (difficulty == "Easy") candidate.answer.substringBefore(" In an interview").trim() else candidate.answer
+                    hideAnswerTopic(answer, candidate.topic)
+                }
             val backup = categoryPool.asSequence()
                 .filter { it.topic != question.topic && it.answer != question.answer }
-                .map { hideAnswerTopic(it.answer, it.topic) }
+                .map {
+                    val answer = if (difficulty == "Easy") it.answer.substringBefore(" In an interview").trim() else it.answer
+                    hideAnswerTopic(answer, it.topic)
+                }
                 .distinct().shuffled().take(3 - nearMisses.size).toList()
-            val correct = hideAnswerTopic(question.answer, question.topic)
-            QuizItem(question, correct, (listOf(correct) + nearMisses + backup).distinct().shuffled())
+            val correct = hideAnswerTopic(quizQuestion.answer, question.topic)
+            QuizItem(quizQuestion, correct, (listOf(correct) + nearMisses + backup).distinct().shuffled())
         }
         quizIndex = 0
         quizScore = 0
