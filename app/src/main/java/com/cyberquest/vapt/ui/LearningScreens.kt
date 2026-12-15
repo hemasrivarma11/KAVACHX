@@ -369,7 +369,7 @@ private fun BiteSizedLesson(topic: String, explanation: String, why: String) {
             .map { it.trim() }.filter { it.isNotBlank() }
     }
     var selected by remember(topic) { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         LessonEyebrow("TINY LESSON · SWIPE THE CARDS 👉")
         Text(topic, color = c.text, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         Text("Small bites. One idea at a time.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
@@ -400,7 +400,7 @@ private fun TopicStoryCards(text: String, defense: Boolean = false, memory: Bool
     val c = LocalCyberPalette.current
     val title = when { defense -> "Make it safer"; memory -> "Make it stick"; else -> "Spot the difference" }
     val emoji = when { defense -> "🛡️"; memory -> "🧠"; else -> "🔎" }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
         LessonEyebrow(if (defense) "SAFETY TOOLKIT" else if (memory) "MEMORY TRICK" else "ATTACK STORY")
         Text("$emoji  $title", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Tap the card for a tiny reminder.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
