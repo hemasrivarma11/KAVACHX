@@ -626,19 +626,16 @@ private fun LearningTakeaway(title: String, body: String) {
 @Composable
 fun PracticeScreen(categories: List<String>, questions: List<InterviewQuestion>, selectedCategory: String, onCategory: (String) -> Unit, difficulty: String, onDifficulty: (String) -> Unit, onQuiz: () -> Unit) {
     val c = LocalCyberPalette.current
-    var hintVisible by remember(selectedCategory) { mutableStateOf(false) }
-    var answerVisible by remember(selectedCategory) { mutableStateOf(false) }
-    val categoryItems = remember(questions, selectedCategory) { questions.filter { it.category == selectedCategory } }
-    val scenario = categoryItems.firstOrNull { (it.id - 1) % 10 in 8..9 } ?: categoryItems.firstOrNull()
+    val quickTip = remember(questions) { questions.filter { it.isConceptCard() }.randomOrNull() }
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("Practice lab", "Build confidence before the quiz")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 7.dp)) {
             GlowPanel {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("SAFE, GUIDED PRACTICE", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                        Text("Think like an assessor", color = c.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 5.dp))
-                        Text("Choose a topic, reveal hints, then check your reasoning.", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text("PRACTICE & QUIZ", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        Text("Pick a level and challenge yourself", color = c.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text("Warm up with a quick topic tip, then start the quiz.", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                     HologramOrb(size = 78.dp)
                 }
@@ -655,18 +652,12 @@ fun PracticeScreen(categories: List<String>, questions: List<InterviewQuestion>,
                     FilterChip(selected = difficulty == level, onClick = { onDifficulty(level) }, label = { Text(level) })
                 }
             }
-            SectionLabel("Practice scenario")
-            if (scenario != null) {
+            SectionLabel("Quick tip · random topic")
+            if (quickTip != null) {
                 GlowPanel {
                     Column(Modifier.padding(16.dp)) {
-                        Text("${scenario.category.uppercase()} · ${scenario.topic}", color = c.neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text(scenario.question, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, modifier = Modifier.padding(top = 9.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-                            TextButton(onClick = { hintVisible = !hintVisible }) { Text(if (hintVisible) "Hide hint" else "Show hint", color = c.violet) }
-                            TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide solution" else "Show solution", color = c.neon) }
-                        }
-                        if (hintVisible) LearningTakeaway("HINT", "Confirm authorization, identify what evidence would prove the condition, and assess impact before recommending a change.")
-                        if (answerVisible) Text(scenario.answer, color = c.secondaryText, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 11.dp))
+                        Text("${quickTip.category.uppercase()} · ${quickTip.topic}", color = c.neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(quickTip.answer.substringBefore(" In an interview"), color = c.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
