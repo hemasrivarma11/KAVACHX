@@ -298,12 +298,14 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
     val c = LocalCyberPalette.current
     val module = remember(question.category, question.topic, question.answer) { lessonModule(question) }
     val stages = module.flow
-    val progress by animateFloatAsState((step + 1) / 6f, label = "lesson-progress")
-    val lessonSteps = listOf("Tiny lesson", "See it", "Attack types", "Defend", "Remember", "Practice")
+    val lessonPages = listOf(0, 1, 5)
+    val currentPage = lessonPages[step.coerceIn(0, lessonPages.lastIndex)]
+    val progress by animateFloatAsState((step + 1).toFloat() / lessonPages.size, label = "lesson-progress")
+    val lessonSteps = listOf("Quick story", "See it", "Practice")
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("${step + 1} / 6 · ${question.topic}", lessonSteps[step], onBack)
+        ScreenTopBar("${step + 1} / ${lessonPages.size} · ${question.topic}", lessonSteps[step.coerceIn(0, lessonSteps.lastIndex)], onBack)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
-        AnimatedContent(targetState = step, modifier = Modifier.weight(1f), label = "lesson-step") { current ->
+        AnimatedContent(targetState = currentPage, modifier = Modifier.weight(1f), label = "lesson-step") { current ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
                 when (current) {
                     0 -> {
@@ -315,15 +317,6 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
                         Text("Tap a scene. Each topic has its own path, cause, consequence, and control.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                         Spacer(Modifier.height(16.dp))
                         VisualStageDiagram(stages)
-                    }
-                    2 -> {
-                        TopicStoryCards("WHAT'S DIFFERENT?", "🕵️", plainVariants(question.topic, module.variants, module.overview))
-                    }
-                    3 -> {
-                        TopicStoryCards("HOW DO WE STOP IT?", "🛡️", plainDefense(question.topic, module.defenses), defense = true)
-                    }
-                    4 -> {
-                        TopicStoryCards("ONE THING TO REMEMBER", "🧠", module.memory, memory = true)
                     }
                     else -> {
                         LessonEyebrow("YOUR TURN 🎯")
@@ -343,7 +336,7 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
             if (step > 0) {
                 TextButton(onClick = { onStep(step - 1) }, modifier = Modifier.weight(0.75f)) { Text("Back", color = c.secondaryText) }
             }
-            NeonAction(if (step == 5) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < 5) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == 5) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
+            NeonAction(if (step == lessonPages.lastIndex) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < lessonPages.lastIndex) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == lessonPages.lastIndex) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
         }
     }
 }
