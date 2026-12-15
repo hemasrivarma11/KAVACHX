@@ -307,7 +307,7 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
                 when (current) {
                     0 -> {
-                        BiteSizedLesson(question.topic, module.overview, module.whyItMatters)
+                        BiteSizedLesson(question.topic, module.overview)
                     }
                     1 -> {
                         LessonEyebrow("AN INTERACTIVE STORY")
@@ -317,20 +317,19 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
                         VisualStageDiagram(stages)
                     }
                     2 -> {
-                        TopicStoryCards(module.variants)
+                        TopicStoryCards("WHAT'S DIFFERENT?", "🕵️", plainVariants(question.topic, module.variants))
                     }
                     3 -> {
-                        TopicStoryCards(module.defenses, defense = true)
+                        TopicStoryCards("HOW DO WE STOP IT?", "🛡️", plainDefense(module.defenses), defense = true)
                     }
                     4 -> {
-                        TopicStoryCards(module.memory, memory = true)
+                        TopicStoryCards("ONE THING TO REMEMBER", "🧠", module.memory, memory = true)
                     }
                     else -> {
                         LessonEyebrow("YOUR TURN 🎯")
                         Text("One quick question", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 8 } ?: conceptQuestions.lastOrNull() ?: question
                         Text(practice.question, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
-                        LearningTakeaway("THINK IT THROUGH", "Start with scope, identify evidence, then explain the impact and the next safe action.")
                         var answerVisible by remember(question.topic) { mutableStateOf(false) }
                         TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide coaching answer" else "Reveal coaching answer", color = c.neon) }
                         if (answerVisible) GlowPanel { Text(practice.answer, Modifier.padding(16.dp), color = c.secondaryText, fontSize = 13.sp, lineHeight = 19.sp) }
@@ -354,28 +353,17 @@ private fun LessonEyebrow(text: String) {
 }
 
 @Composable
-private fun BiteSizedLesson(topic: String, explanation: String, why: String) {
+private fun BiteSizedLesson(topic: String, explanation: String) {
     val c = LocalCyberPalette.current
-    val cards = remember(topic, explanation, why) {
-        val simple = explanation
-            .replace("untrusted input", "user-entered text")
-            .replace("application", "app")
-            .replace("unauthorized", "not allowed")
-            .replace("authentication", "sign-in check")
-            .replace("authorization", "permission check")
-            .replace("vulnerability", "security weakness")
-            .replace("mitigation", "protection")
-        (simple.split(Regex("(?<=[.!?])\\s+")) + "Why care? $why")
-            .map { it.trim() }.filter { it.isNotBlank() }
-    }
+    val cards = remember(topic, explanation) { simpleLesson(topic, explanation) }
     var selected by remember(topic) { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
-        LessonEyebrow("TINY LESSON · SWIPE THE CARDS 👉")
+        LessonEyebrow("QUICK STORY · SWIPE 👉")
         Text(topic, color = c.text, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-        Text("Small bites. One idea at a time.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
+        Text("Like a little story: what it is, then an example.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(cards.size) { index ->
-                val emoji = listOf("👀", "🧩", "⚡", "🛡️", "💡")[index % 5]
+                val emoji = listOf("👀", "📖", "🧸")[index % 3]
                 Surface(
                     modifier = Modifier.fillParentMaxWidth(0.88f).heightIn(min = 205.dp).clickable { selected = index }.animateContentSize(),
                     color = if (index == selected) c.card else c.backgroundAlt,
@@ -384,36 +372,68 @@ private fun BiteSizedLesson(topic: String, explanation: String, why: String) {
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         Text(emoji, fontSize = 31.sp)
-                        Text(cards[index].replace("Why care?", "Why should I care?"), color = c.text, fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 16.dp))
+                        Text(cards[index], color = c.text, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 16.dp))
                         Text("${index + 1} / ${cards.size}   ·   swipe for next →", color = c.neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         Spacer(Modifier.height(14.dp))
-        LearningTakeaway("IN ONE LINE ✨", "${topic}: ${cards.firstOrNull()?.take(115).orEmpty()}")
     }
 }
 
 @Composable
-private fun TopicStoryCards(text: String, defense: Boolean = false, memory: Boolean = false) {
+private fun TopicStoryCards(title: String, emoji: String, text: String, defense: Boolean = false, memory: Boolean = false) {
     val c = LocalCyberPalette.current
-    val title = when { defense -> "Make it safer"; memory -> "Make it stick"; else -> "Spot the difference" }
-    val emoji = when { defense -> "🛡️"; memory -> "🧠"; else -> "🔎" }
     Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
-        LessonEyebrow(if (defense) "SAFETY TOOLKIT" else if (memory) "MEMORY TRICK" else "ATTACK STORY")
-        Text("$emoji  $title", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Tap the card for a tiny reminder.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        LessonEyebrow(if (defense) "YOUR SHIELD" else if (memory) "MEMORY TRICK" else "SPOT THE DIFFERENCE")
+        Text("$emoji  $title", color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(if (defense) "Simple things that help." else if (memory) "A tiny shortcut for your brain." else "Here is how this idea is different." , color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
         var open by remember(text) { mutableStateOf(false) }
         GlowPanel {
             Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(18.dp).animateContentSize()) {
                 Icon(if (defense) Icons.Default.Shield else if (memory) Icons.Default.Favorite else Icons.Default.AutoAwesome, null, tint = if (memory) c.pink else c.neon, modifier = Modifier.size(30.dp))
-                Text(text.replace(". ", ".\n\n"), color = c.text, fontSize = 15.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 12.dp))
-                Text(if (open) "Nice! Say it back in your own words 💬" else "Tap when you're ready to remember 💭", color = c.violet, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp))
+                Text(if (open) text else text.take(170).substringBeforeLast(' ').plus(if (text.length > 170) "…" else ""), color = c.text, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 12.dp))
+                Text(if (open) "You got it! 💬" else "Tap to read the rest 👆", color = c.violet, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp))
             }
         }
     }
 }
+
+private fun simpleLesson(topic: String, detail: String): List<String> = when {
+    topic.contains("SQL injection", true) -> listOf("SQL injection is when an app accidentally treats your typed words like part of a database command.", "Imagine asking a librarian for one book, but your note changes the whole search rule. The app must keep your words separate from its instructions.")
+    topic.contains("XSS", true) || topic.contains("cross-site scripting", true) -> listOf("XSS is when a website mistakes someone’s text for instructions and runs it in another visitor’s browser.", "Imagine a notice board where a note should be read, but the board follows the note as a command. Safe websites show the note as text.")
+    topic.equals("CSRF", true) -> listOf("CSRF tricks a signed-in browser into doing an action the person did not mean to do.", "You are logged into a shop. A sneaky page tries to make your browser change your delivery address. The shop should ask for proof that you meant to do it.")
+    topic.equals("IDOR", true) || topic.contains("broken access control", true) -> listOf("This is when an app checks that you are signed in, but forgets to check that you are allowed to see this particular item.", "A library card lets you borrow books, but it does not let you open someone else’s locker. The app must check permission for every item.")
+    topic.contains("phishing", true) -> listOf("Phishing is a fake message pretending to be someone you trust, hoping you will click, share a password, or send money.", "If a message says ‘urgent, pay now,’ pause and call the person using a number you already know. Don’t trust the number in the message.")
+    topic.contains("ransomware", true) -> listOf("Ransomware is harmful software that locks files or computers and demands money to unlock them.", "It’s like someone putting a padlock on your school project. Safe backups are spare copies, and adults should help isolate the infected computer.")
+    topic.contains("SSRF", true) -> listOf("SSRF is when an app is tricked into fetching a web address chosen by someone else.", "A receptionist should only deliver mail to approved rooms. An app should also check where it is allowed to connect.")
+    topic.contains("path traversal", true) -> listOf("Path traversal is when a file request sneaks outside the folder it is supposed to use.", "A classroom key should open the classroom, not every room in the school. The app must keep file requests inside the allowed folder.")
+    topic.contains("command injection", true) -> listOf("Command injection is when an app accidentally treats typed text as a command for the computer.", "A robot should follow its fixed instructions, not let a visitor secretly add new ones. The app should avoid building commands from raw text.")
+    topic.contains("buffer overflow", true) -> listOf("A buffer overflow happens when a program tries to put more information into a small space than it can hold.", "Like pouring a big jug into a tiny cup: the spill can damage things nearby. Programs should check the size before copying.")
+    topic.contains("password hashing", true) -> listOf("Password hashing turns a password into a scrambled check value, so the app does not keep the real password.", "It’s like checking a secret handshake without writing the secret on the classroom wall. A slow, trusted hash makes guessing harder.")
+    topic.contains("least privilege", true) -> listOf("Least privilege means giving each person or app only the access it needs, and no extra keys.", "A class helper gets the classroom key, not the key to the whole school. Fewer keys mean less damage if one goes missing.")
+    else -> listOf(detail.replace("untrusted input", "text from a user").replace("application", "app").replace("unauthorized", "not allowed").replace("authentication", "sign-in check").replace("authorization", "permission check").replace("vulnerability", "security weakness").replace("mitigation", "protection").take(250), "Think of $topic as one small part of a bigger system. Find where it starts, what it can affect, and which simple safety check keeps it in the right place.")
+}
+
+private fun plainVariants(topic: String, text: String): String = when {
+    topic.contains("XSS", true) || topic.contains("cross-site scripting", true) -> "There are three common versions: reflected (comes back right away), stored (saved and shown later), and DOM-based (the browser page itself mishandles the text). Same mistake; different place it happens."
+    topic.contains("phishing", true) -> "Regular phishing is sent widely. Spear phishing is tailored for one person. Text-message phishing uses SMS. In all cases, check requests through a separate trusted contact."
+    topic.contains("password", true) || topic.contains("brute", true) -> "Brute force tries many guesses. A dictionary attack tries common passwords. Credential stuffing tries passwords leaked from other sites. Unique passwords help against all three."
+    topic.contains("denial", true) || topic.contains("DDoS", true) -> "One kind floods the network; another tires out a service with lots of work. Both make a site slow or unavailable, but need different defenses."
+    else -> text.replace("untrusted", "user-provided").replace("vulnerable", "unsafe").replace("context", "place").replace("impact", "harm").take(420)
+}
+
+private fun plainDefense(text: String): String = text
+    .replace("parameterized queries", "prepared database questions")
+    .replace("context-aware output encoding", "show user text as plain text")
+    .replace("least-privilege", "only the permissions needed")
+    .replace("least privilege", "only the permissions needed")
+    .replace("schema validation", "check that the data has the expected shape")
+    .replace("egress", "outgoing connections")
+    .replace("canonicalize", "clean up and check the final file path")
+    .replace("MFA", "an extra sign-in check")
+    .replace("CSRF tokens", "a one-time proof that the person meant to submit the action")
 
 @Composable
 private fun VisualStageDiagram(stages: List<VisualStage>) {
