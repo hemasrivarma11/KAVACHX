@@ -327,12 +327,14 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
                     }
                     else -> {
                         LessonEyebrow("YOUR TURN 🎯")
-                        Text("One quick question", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 8 } ?: conceptQuestions.lastOrNull() ?: question
-                        Text(practice.question, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                        Text("Can you spot it?", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        val practice = lessonPractice(question.topic)
+                        LearningTakeaway("SCENARIO", practice.first)
+                        Spacer(Modifier.height(10.dp))
                         var answerVisible by remember(question.topic) { mutableStateOf(false) }
-                        TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide coaching answer" else "Reveal coaching answer", color = c.neon) }
-                        if (answerVisible) GlowPanel { Text(practice.answer, Modifier.padding(16.dp), color = c.secondaryText, fontSize = 13.sp, lineHeight = 19.sp) }
+                        Text("Think of your answer first, then check 👇", color = c.secondaryText, fontSize = 13.sp)
+                        TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide answer" else "Show my explanation", color = c.neon) }
+                        if (answerVisible) GlowPanel { Text(practice.second, Modifier.padding(16.dp), color = c.text, fontSize = 15.sp, lineHeight = 22.sp) }
                     }
                 }
             }
@@ -417,6 +419,11 @@ private fun simpleLesson(topic: String, detail: String): List<String> = when {
 }
 
 private fun plainVariants(topic: String, text: String): String = when {
+    topic.contains("SQL injection", true) -> "Think of a database question with a blank for a name. The unsafe kind joins the name into the instructions. The safe kind keeps the name in its own box. That small difference is the whole attack."
+    topic.contains("CSRF", true) -> "This is different from stealing a password: the person is already signed in. The trick is making their browser send an action they did not choose."
+    topic.contains("IDOR", true) || topic.contains("access control", true) -> "Signing in answers ‘who are you?’ Permission checks answer ‘may you open THIS record?’ The second check is the one that was missed."
+    topic.contains("SSRF", true) -> "The unusual part: the app makes the web request, not the visitor. That can let a visitor reach places the app's server can see."
+    topic.contains("path traversal", true) -> "This is a file path escaping its allowed folder. It is not the same as simply asking for a file the app already makes public."
     topic.contains("XSS", true) || topic.contains("cross-site scripting", true) -> "There are three common versions: reflected (comes back right away), stored (saved and shown later), and DOM-based (the browser page itself mishandles the text). Same mistake; different place it happens."
     topic.contains("phishing", true) -> "Regular phishing is sent widely. Spear phishing is tailored for one person. Text-message phishing uses SMS. In all cases, check requests through a separate trusted contact."
     topic.contains("password", true) || topic.contains("brute", true) -> "Brute force tries many guesses. A dictionary attack tries common passwords. Credential stuffing tries passwords leaked from other sites. Unique passwords help against all three."
@@ -434,6 +441,18 @@ private fun plainDefense(text: String): String = text
     .replace("canonicalize", "clean up and check the final file path")
     .replace("MFA", "an extra sign-in check")
     .replace("CSRF tokens", "a one-time proof that the person meant to submit the action")
+
+private fun lessonPractice(topic: String): Pair<String, String> = when {
+    topic.contains("SQL injection", true) -> "A search box shows database errors when unusual text is entered. What would you check, and what is the safer fix?" to "Check whether the app joins typed text into its database instructions. The fix is a prepared query, which keeps the search text separate from the command. Test only on an approved system."
+    topic.contains("XSS", true) -> "A profile page displays a visitor's saved bio to everyone. What should the developer check?" to "Check whether the bio is shown as plain text or treated like webpage instructions. Encode it when displaying it, and use safe page-building tools."
+    topic.equals("CSRF", true) -> "A shop changes a delivery address with one click while the person is signed in. What extra check would help?" to "Require proof that the person meant to submit this change, such as a CSRF token, and check where the request came from."
+    topic.equals("IDOR", true) || topic.contains("access control", true) -> "A user changes a record number in a URL and sees another person's order. What check is missing?" to "The server must check that this signed-in user is allowed to access that exact order on every request. Hiding or guessing IDs is not enough."
+    topic.contains("phishing", true) -> "A manager emails asking for an urgent gift-card purchase. What should the employee do before paying?" to "Verify the request using a separate, already-known phone number or contact method. Do not reply to the suspicious email to confirm it."
+    topic.contains("password", true) || topic.contains("brute", true) -> "Many failed sign-ins are coming from different devices. Name two protections the service should use." to "Use an extra sign-in check and slow repeated attempts with sensible rate limits. Watch for unusual patterns; avoid locking out real users too easily."
+    topic.contains("ransomware", true) -> "A laptop suddenly renames files and cannot open them. What are the first safe steps?" to "Tell the response team and isolate the laptop from networks if the plan says to. Keep evidence, avoid plugging in backup drives, and restore only from known-clean backups."
+    topic.contains("SSRF", true) -> "A thumbnail service fetches a URL supplied by a user. What should limit where it can connect?" to "Allow only approved destinations, check every redirect, block private internal addresses, and restrict the server's outgoing connections."
+    else -> "A team finds an unexpected issue involving $topic in a system they are allowed to assess. What should they check first, and what would a safe fix look like?" to "First confirm the affected feature and reproduce the behavior safely in the approved scope. Then use a control that addresses $topic directly, and repeat the same check to confirm it is fixed."
+}
 
 @Composable
 private fun VisualStageDiagram(stages: List<VisualStage>) {
