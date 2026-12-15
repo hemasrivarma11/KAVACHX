@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
@@ -295,7 +299,7 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
     val module = remember(question.category, question.topic, question.answer) { lessonModule(question) }
     val stages = module.flow
     val progress by animateFloatAsState((step + 1) / 6f, label = "lesson-progress")
-    val lessonSteps = listOf("Learn", "See it", "Attack types", "Defend", "Remember", "Practice")
+    val lessonSteps = listOf("Tiny lesson", "See it", "Attack types", "Defend", "Remember", "Practice")
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar("${step + 1} / 6 · ${question.topic}", lessonSteps[step], onBack)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
@@ -303,19 +307,7 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
                 when (current) {
                     0 -> {
-                        LessonEyebrow("THE FULL IDEA")
-                        Text(question.topic, color = c.text, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(12.dp))
-                        GlowPanel {
-                            Column(Modifier.padding(18.dp)) {
-                                Text("WHAT IT IS", color = c.neon, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
-                                Text(module.overview, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 7.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LearningTakeaway("WHY IT MATTERS", module.whyItMatters)
-                        Spacer(Modifier.height(12.dp))
-                        LearningTakeaway("ASSESSOR'S LENS", "Ask: what is the asset, where is the trust boundary, what evidence proves the behavior, and what is the safest validation method within scope?")
+                        BiteSizedLesson(question.topic, module.overview, module.whyItMatters)
                     }
                     1 -> {
                         LessonEyebrow("AN INTERACTIVE STORY")
@@ -325,47 +317,17 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
                         VisualStageDiagram(stages)
                     }
                     2 -> {
-                        LessonEyebrow("RECOGNIZE THE PATTERN")
-                        Text("Same family, different paths", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(12.dp))
-                        GlowPanel {
-                            Column(Modifier.padding(18.dp)) {
-                                Text("RELATED FORMS & WHAT CHANGES", color = c.pink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Text(module.variants, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LearningTakeaway("COMPARE", "For each form, say what changes: the entry point, trust boundary, victim, or impact. That is how you avoid treating every finding as the same attack.")
+                        TopicStoryCards(module.variants)
                     }
                     3 -> {
-                        LessonEyebrow("TURN KNOWLEDGE INTO DEFENSE")
-                        Text("Break the chain", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(12.dp))
-                        GlowPanel {
-                            Column(Modifier.padding(18.dp)) {
-                                Text("PREVENT · DETECT · LIMIT", color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Text(module.defenses, color = c.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LearningTakeaway("SAFE VALIDATION", "Confirm written permission and target scope. Use a controlled account or lab, choose the least intrusive check, and stop if systems behave unexpectedly.")
+                        TopicStoryCards(module.defenses, defense = true)
                     }
                     4 -> {
-                        LessonEyebrow("A MEMORY CUE FOR THIS TOPIC")
-                        Text("Build a retrieval hook", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(12.dp))
-                        GlowPanel {
-                            Column(Modifier.padding(18.dp)) {
-                                Icon(Icons.Default.Lightbulb, null, tint = c.pink, modifier = Modifier.size(24.dp))
-                                Text(module.memory, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 25.sp, modifier = Modifier.padding(top = 10.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(13.dp))
-                        LearningTakeaway("ACTIVE RECALL", "Hide this screen. Explain the cause, impact, one variant, and two defenses from memory. Then reopen it and correct the gaps.")
+                        TopicStoryCards(module.memory, memory = true)
                     }
                     else -> {
-                        LessonEyebrow("QUICK PRACTICE")
-                        Text("Now try a question", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        LessonEyebrow("YOUR TURN 🎯")
+                        Text("One quick question", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         val practice = conceptQuestions.firstOrNull { (it.id - 1) % 10 == 8 } ?: conceptQuestions.lastOrNull() ?: question
                         Text(practice.question, color = c.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                         LearningTakeaway("THINK IT THROUGH", "Start with scope, identify evidence, then explain the impact and the next safe action.")
@@ -389,6 +351,68 @@ fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<Inter
 private fun LessonEyebrow(text: String) {
     val c = LocalCyberPalette.current
     Text(text, color = c.neon, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(bottom = 7.dp))
+}
+
+@Composable
+private fun BiteSizedLesson(topic: String, explanation: String, why: String) {
+    val c = LocalCyberPalette.current
+    val cards = remember(topic, explanation, why) {
+        val simple = explanation
+            .replace("untrusted input", "user-entered text")
+            .replace("application", "app")
+            .replace("unauthorized", "not allowed")
+            .replace("authentication", "sign-in check")
+            .replace("authorization", "permission check")
+            .replace("vulnerability", "security weakness")
+            .replace("mitigation", "protection")
+        (simple.split(Regex("(?<=[.!?])\\s+")) + "Why care? $why")
+            .map { it.trim() }.filter { it.isNotBlank() }
+    }
+    var selected by remember(topic) { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        LessonEyebrow("TINY LESSON · SWIPE THE CARDS 👉")
+        Text(topic, color = c.text, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+        Text("Small bites. One idea at a time.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(cards.size) { index ->
+                val emoji = listOf("👀", "🧩", "⚡", "🛡️", "💡")[index % 5]
+                Surface(
+                    modifier = Modifier.fillParentMaxWidth(0.88f).heightIn(min = 205.dp).clickable { selected = index }.animateContentSize(),
+                    color = if (index == selected) c.card else c.backgroundAlt,
+                    shape = RoundedCornerShape(25.dp),
+                    border = BorderStroke(1.dp, if (index == selected) c.violet else c.border)
+                ) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Text(emoji, fontSize = 31.sp)
+                        Text(cards[index].replace("Why care?", "Why should I care?"), color = c.text, fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 16.dp))
+                        Text("${index + 1} / ${cards.size}   ·   swipe for next →", color = c.neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        LearningTakeaway("IN ONE LINE ✨", "${topic}: ${cards.firstOrNull()?.take(115).orEmpty()}")
+    }
+}
+
+@Composable
+private fun TopicStoryCards(text: String, defense: Boolean = false, memory: Boolean = false) {
+    val c = LocalCyberPalette.current
+    val title = when { defense -> "Make it safer"; memory -> "Make it stick"; else -> "Spot the difference" }
+    val emoji = when { defense -> "🛡️"; memory -> "🧠"; else -> "🔎" }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+        LessonEyebrow(if (defense) "SAFETY TOOLKIT" else if (memory) "MEMORY TRICK" else "ATTACK STORY")
+        Text("$emoji  $title", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Tap the card for a tiny reminder.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        var open by remember(text) { mutableStateOf(false) }
+        GlowPanel {
+            Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(18.dp).animateContentSize()) {
+                Icon(if (defense) Icons.Default.Shield else if (memory) Icons.Default.Favorite else Icons.Default.AutoAwesome, null, tint = if (memory) c.pink else c.neon, modifier = Modifier.size(30.dp))
+                Text(text.replace(". ", ".\n\n"), color = c.text, fontSize = 15.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 12.dp))
+                Text(if (open) "Nice! Say it back in your own words 💬" else "Tap when you're ready to remember 💭", color = c.violet, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp))
+            }
+        }
+    }
 }
 
 @Composable
