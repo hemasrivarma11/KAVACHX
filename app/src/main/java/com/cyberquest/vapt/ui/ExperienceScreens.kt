@@ -123,11 +123,14 @@ fun CyberMentorScreen(
     var breathPhase by remember { mutableStateOf("Breathe in") }
     val tts = remember(context) { TextToSpeech(context) { ttsReady = it == TextToSpeech.SUCCESS } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
-    LaunchedEffect(ttsReady, pendingSpeech) {
+    LaunchedEffect(ttsReady, pendingSpeech, autoSpeak) {
         val text = pendingSpeech
-        if (ttsReady && text != null) {
+        if (autoSpeak && ttsReady && text != null) {
             pendingSpeech = null
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mentor-answer")
+        } else if (!autoSpeak) {
+            pendingSpeech = null
+            tts.stop()
         }
     }
     LaunchedEffect(breathing) {
@@ -147,6 +150,7 @@ fun CyberMentorScreen(
     )
 
     fun speak(text: String) {
+        if (!autoSpeak) return
         if (ttsReady) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mentor-answer") else pendingSpeech = text
     }
 
@@ -179,7 +183,7 @@ fun CyberMentorScreen(
                 "Let's make a realistic plan. Pick one priority, give it a focused 25-minute block, then take a 5-minute break. Add the next two tasks in Plan, include time estimates, and leave a buffer for review. A short finished list is more useful than an overloaded schedule."
             match != null -> {
                 val lesson = lessonModule(match)
-                "${match.topic}\n\n${lesson.overview}\n\nWHY IT MATTERS\n${lesson.whyItMatters}\n\nRELATED FORMS\n${lesson.variants}\n\nDEFENSE\n${lesson.defenses}\n\nMEMORY CUE\n${lesson.memory}"
+                "${match.topic}\n\n${lesson.overview}\n\nMEMORY CUE\n${lesson.memory}"
             }
             else -> "I couldn't find a close topic match in this offline curriculum. Try naming a concept such as SQL injection, CVSS, Nmap, or least privilege. You can also ask for a simple study plan or use the Reset tab for a breathing pause. For real testing, confirm written authorization and scope first."
         }
@@ -202,7 +206,13 @@ fun CyberMentorScreen(
                 FilterChip(selected = mode == tab, onClick = { mode = tab }, label = { Text(tab) }, leadingIcon = if (tab == "Reset") ({ Icon(Icons.Default.SelfImprovement, null) }) else null)
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { autoSpeak = !autoSpeak }) { Icon(Icons.Default.VolumeUp, null, tint = if (autoSpeak) c.neon else c.muted); Text(if (autoSpeak) "Voice on" else "Voice off", color = c.secondaryText, fontSize = 10.sp) }
+            TextButton(onClick = {
+                autoSpeak = !autoSpeak
+                if (!autoSpeak) {
+                    pendingSpeech = null
+                    tts.stop()
+                }
+            }) { Icon(Icons.Default.VolumeUp, null, tint = if (autoSpeak) c.neon else c.muted); Text(if (autoSpeak) "Voice on" else "Voice off", color = c.secondaryText, fontSize = 10.sp) }
         }
         if (mode == "Ask" && messages.isEmpty()) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
