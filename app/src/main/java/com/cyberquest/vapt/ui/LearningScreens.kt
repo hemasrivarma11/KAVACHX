@@ -3,8 +3,10 @@ package com.cyberquest.vapt.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Movie
+import android.net.Uri
 import android.os.SystemClock
 import android.view.View
+import android.widget.VideoView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -63,6 +65,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -241,6 +244,55 @@ private fun CategoryRoadmapCard(category: String, total: Int, done: Int, onClick
 }
 
 @Composable
+private fun CategoryStoryVideo(category: String, topicCount: Int) {
+    val c = LocalCyberPalette.current
+    val videoId = when (category) {
+        "Cloud & Containers" -> com.cyberquest.vapt.R.raw.cloud_containers
+        "Cryptography & AppSec" -> com.cyberquest.vapt.R.raw.cryptography_appsec
+        "Mobile Security" -> com.cyberquest.vapt.R.raw.mobile_security
+        "Networking & Infrastructure" -> com.cyberquest.vapt.R.raw.networking_infrastructure
+        "Reconnaissance & OSINT" -> com.cyberquest.vapt.R.raw.reconnaissance_osint
+        "Reporting & Risk" -> com.cyberquest.vapt.R.raw.reporting_risk
+        "Security Engineering" -> com.cyberquest.vapt.R.raw.security_engineering
+        "Systems & Endpoint Security" -> com.cyberquest.vapt.R.raw.systems_endpoint_security
+        "Threats & Response" -> com.cyberquest.vapt.R.raw.threats_response
+        "Tools & Scanning" -> com.cyberquest.vapt.R.raw.tools_scanning
+        "VAPT Foundations" -> com.cyberquest.vapt.R.raw.vapt_foundations
+        "Web & API Security" -> com.cyberquest.vapt.R.raw.web_api_security
+        "Wireless Security" -> com.cyberquest.vapt.R.raw.wireless_security
+        else -> return
+    }
+    var player by remember(category) { mutableStateOf<VideoView?>(null) }
+    var playing by remember(category) { mutableStateOf(false) }
+    DisposableEffect(player) {
+        onDispose { player?.stopPlayback() }
+    }
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.card), border = BorderStroke(1.dp, c.border)) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("🎬  CATEGORY STORY", color = c.neon, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+                    Text("All $topicCount topics · one animated overview", color = c.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                }
+                TextButton(onClick = { player?.let { if (playing) it.pause() else it.start() }; playing = !playing }) {
+                    Text(if (playing) "Pause" else "Play", color = c.neon)
+                }
+            }
+            AndroidView(
+                factory = { context ->
+                    VideoView(context).also { view ->
+                        player = view
+                        view.setVideoURI(Uri.parse("android.resource://${context.packageName}/$videoId"))
+                        view.setOnPreparedListener { media -> media.isLooping = true; media.start(); playing = true }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp))
+            )
+        }
+    }
+}
+
+@Composable
 fun CategoryDetailScreen(category: String, topics: List<InterviewQuestion>, completed: Set<String>, onBack: () -> Unit, onLesson: (InterviewQuestion) -> Unit, onPractice: () -> Unit, onQuiz: () -> Unit) {
     val c = LocalCyberPalette.current
     val concepts = topics.filter { it.category == category && it.isConceptCard() }
@@ -248,6 +300,7 @@ fun CategoryDetailScreen(category: String, topics: List<InterviewQuestion>, comp
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(category, "$doneCount of ${concepts.size} concepts learned", onBack)
         LazyColumn(contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 25.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { CategoryStoryVideo(category, concepts.size) }
             if (doneCount >= 3 && doneCount % 3 == 0) {
                 item {
                     GlowPanel {
