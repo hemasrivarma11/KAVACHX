@@ -328,10 +328,30 @@ private fun BiteSizedLesson(topic: String, explanation: String) {
         Text("The idea in simple words", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
         GlowPanel {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("💡", fontSize = 31.sp)
+                Text(topicEmoji(topic), fontSize = 31.sp)
                 Text(card, color = c.text, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 16.dp))
             }
         }
+    }
+}
+
+private fun topicEmoji(topic: String): String {
+    val name = topic.lowercase()
+    return when {
+        "sql" in name || "database" in name -> "🗃️"
+        "xss" in name || "web" in name || "http" in name || "api" in name -> "🌐"
+        "phish" in name || "social engineering" in name -> "🎣"
+        "password" in name || "credential" in name || "authentication" in name -> "🔑"
+        "encrypt" in name || "crypto" in name || "tls" in name || "certificate" in name -> "🔐"
+        "network" in name || "nmap" in name || "dns" in name || "packet" in name -> "📡"
+        "cloud" in name || "container" in name || "kubernetes" in name -> "☁️"
+        "mobile" in name || "android" in name -> "📱"
+        "malware" in name || "ransomware" in name || "incident" in name -> "🚨"
+        "firewall" in name || "waf" in name || "security" in name -> "🛡️"
+        "risk" in name || "cvss" in name || "severity" in name -> "⚖️"
+        "scan" in name || "recon" in name || "osint" in name -> "🔎"
+        "backup" in name || "recovery" in name -> "💾"
+        else -> "💡"
     }
 }
 

@@ -230,7 +230,7 @@ fun lessonModule(question: InterviewQuestion): LessonModule {
     val curated = attackLessons.entries.firstOrNull { key.contains(it.key) }?.value
         ?: conceptLessons.entries.firstOrNull { key.contains(it.key) }?.value
     val base = curated ?: CuratedLesson(
-        overview = question.answer.substringBefore(" In an interview").trim() + " In practice, understand the conditions that make this concept relevant, the system boundary involved, and what evidence would confirm it. Separate what is observed from what is assumed.",
+        overview = question.answer.substringBefore(" In an interview").trim(),
         why = "This topic matters because it shapes how an assessor selects checks, interprets results, and explains security impact. Its real priority depends on the affected asset, exposure, likelihood, and business context.",
         flow = visualStages(question.category, question.topic),
         variants = "Consider where this concept appears: the user or service involved, the data or asset at risk, the trust boundary, and whether the behavior is preventive, detective, or corrective.",
