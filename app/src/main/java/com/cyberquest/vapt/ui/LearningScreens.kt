@@ -420,10 +420,21 @@ private fun simpleLesson(topic: String, detail: String): List<String> = when {
 
 private fun plainVariants(topic: String, text: String): String = when {
     topic.contains("SQL injection", true) -> "Think of a database question with a blank for a name. The unsafe kind joins the name into the instructions. The safe kind keeps the name in its own box. That small difference is the whole attack."
+    topic.contains("reflected XSS", true) -> "Reflected: the unsafe text comes back in the very same page. The visitor usually has to open a crafted link."
+    topic.contains("stored XSS", true) -> "Stored: the unsafe text is saved, then shown to people later—like a bad comment appearing every time someone opens a page."
+    topic.contains("DOM-based XSS", true) -> "DOM-based: the browser page itself handles the text unsafely. The server may never see the bad part."
     topic.contains("CSRF", true) -> "This is different from stealing a password: the person is already signed in. The trick is making their browser send an action they did not choose."
     topic.contains("IDOR", true) || topic.contains("access control", true) -> "Signing in answers ‘who are you?’ Permission checks answer ‘may you open THIS record?’ The second check is the one that was missed."
     topic.contains("SSRF", true) -> "The unusual part: the app makes the web request, not the visitor. That can let a visitor reach places the app's server can see."
     topic.contains("path traversal", true) -> "This is a file path escaping its allowed folder. It is not the same as simply asking for a file the app already makes public."
+    topic.contains("command injection", true) -> "The app is meant to run one fixed computer command. The flaw lets typed text change that command. It is different from SQL injection because it targets the operating system, not a database."
+    topic.contains("XXE", true) -> "XXE is a special XML problem: the document can ask the app to fetch another file or address while it is being read."
+    topic.contains("session hijacking", true) -> "Session hijacking steals an already-open pass. Password guessing tries to get in; hijacking reuses a pass that already works."
+    topic.contains("open redirect", true) -> "The link starts at a trusted website, then secretly sends the visitor somewhere else. It tricks trust in the link, not the sign-in system itself."
+    topic.contains("clickjacking", true) -> "The person really clicks, but a hidden page is placed under the button they can see. Unlike phishing, the trick is the invisible layout."
+    topic.contains("dictionary attack", true) -> "A dictionary attack tries common passwords from a list. Brute force tries many combinations; credential stuffing reuses passwords leaked from other sites."
+    topic.contains("DDoS", true) || topic.contains("denial", true) -> "A DoS comes from one source; a DDoS uses many devices. Both try to make a service too busy for real visitors."
+    topic.contains("spear phishing", true) -> "Regular phishing is sent widely. Spear phishing is tailored to one person. Text-message phishing uses SMS."
     topic.contains("XSS", true) || topic.contains("cross-site scripting", true) -> "There are three common versions: reflected (comes back right away), stored (saved and shown later), and DOM-based (the browser page itself mishandles the text). Same mistake; different place it happens."
     topic.contains("phishing", true) -> "Regular phishing is sent widely. Spear phishing is tailored for one person. Text-message phishing uses SMS. In all cases, check requests through a separate trusted contact."
     topic.contains("password", true) || topic.contains("brute", true) -> "Brute force tries many guesses. A dictionary attack tries common passwords. Credential stuffing tries passwords leaked from other sites. Unique passwords help against all three."
@@ -441,6 +452,19 @@ private fun plainDefense(text: String): String = text
     .replace("canonicalize", "clean up and check the final file path")
     .replace("MFA", "an extra sign-in check")
     .replace("CSRF tokens", "a one-time proof that the person meant to submit the action")
+    .replace("Content Security Policy", "a browser rule that limits what a page may load")
+    .replace("allowlist", "a short list of approved choices")
+    .replace("least-privilege", "only the access needed")
+    .replace("password-specific hashing", "a slow, purpose-built way to store passwords")
+    .replace("prepared statements", "database queries that keep code and typed values separate")
+    .replace("prepared statements with bound parameters", "database queries that keep code and typed values separate")
+    .replace("server-side", "on the server")
+    .replace("outbound", "outgoing")
+    .replace("canonical paths", "clean final file paths")
+    .replace("authentication", "sign-in")
+    .replace("authorization", "permission")
+    .replace("privileges", "permissions")
+    .replace("revoke", "cancel")
 
 private fun lessonPractice(topic: String): Pair<String, String> = when {
     topic.contains("SQL injection", true) -> "A search box shows database errors when unusual text is entered. What would you check, and what is the safer fix?" to "Check whether the app joins typed text into its database instructions. The fix is a prepared query, which keeps the search text separate from the command. Test only on an approved system."
@@ -451,6 +475,16 @@ private fun lessonPractice(topic: String): Pair<String, String> = when {
     topic.contains("password", true) || topic.contains("brute", true) -> "Many failed sign-ins are coming from different devices. Name two protections the service should use." to "Use an extra sign-in check and slow repeated attempts with sensible rate limits. Watch for unusual patterns; avoid locking out real users too easily."
     topic.contains("ransomware", true) -> "A laptop suddenly renames files and cannot open them. What are the first safe steps?" to "Tell the response team and isolate the laptop from networks if the plan says to. Keep evidence, avoid plugging in backup drives, and restore only from known-clean backups."
     topic.contains("SSRF", true) -> "A thumbnail service fetches a URL supplied by a user. What should limit where it can connect?" to "Allow only approved destinations, check every redirect, block private internal addresses, and restrict the server's outgoing connections."
+    topic.contains("path traversal", true) -> "A download button should serve files from one folder. A tester finds it can reach a file outside that folder. What should the app check?" to "Clean up the final file path, then check that it still starts inside the allowed folder. Safer still, use file IDs instead of accepting paths from users."
+    topic.contains("command injection", true) -> "A support form asks the computer to check a server. What is safer than building a command from the form text?" to "Use a fixed program and separate, checked arguments. Do not pass a sentence made from user text to the system shell."
+    topic.contains("XXE", true) -> "An app reads XML files from users. What parser setting should the team check first?" to "Turn off external file and network lookups in the XML parser. Then test with a harmless sample in an approved lab."
+    topic.contains("clickjacking", true) -> "A bank page can be placed inside another website. What browser rule can stop that?" to "Tell the browser which sites may frame the page—or allow none. Ask for clear confirmation before sensitive actions too."
+    topic.contains("open redirect", true) -> "A sign-in link accepts any destination address. What should the app allow instead?" to "Use a short list of approved destinations or fixed in-app pages. Do not send people to an address supplied freely in the link."
+    topic.contains("session hijacking", true) -> "A session pass is stolen from a logged-in browser. What can the service do to make that pass harder to reuse?" to "Protect it with secure cookies and encrypted connections, replace it after sign-in, and let the user or service cancel it."
+    topic.contains("dictionary attack", true) -> "A user chose a very common password. What two changes make guessing less useful?" to "Block known common passwords and require an extra sign-in check. Store passwords with a slow password-hashing method."
+    topic.contains("DDoS", true) || topic.contains("denial", true) -> "A website is overwhelmed by traffic from many devices. Who can help filter that traffic before it reaches the site?" to "An upstream traffic-protection provider can filter large floods. The team should also limit expensive requests and have a response plan."
+    topic.contains("buffer overflow", true) -> "A program copies a long message into a small memory space. What should happen before the copy?" to "Check the message length against the space available, and use a memory-safe API or language where possible."
+    topic.contains("supply chain", true) -> "A project uses hundreds of outside code packages. How can the team know what may be affected by a package warning?" to "Keep an up-to-date list of included packages and versions, verify trusted sources, and update or remove affected packages."
     else -> "A team finds an unexpected issue involving $topic in a system they are allowed to assess. What should they check first, and what would a safe fix look like?" to "First confirm the affected feature and reproduce the behavior safely in the approved scope. Then use a control that addresses $topic directly, and repeat the same check to confirm it is fixed."
 }
 
