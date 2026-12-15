@@ -199,26 +199,36 @@ private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
                 question = "What does ${question.topic} mean?",
                 answer = question.answer.substringBefore(" In an interview").trim()
             ) else question
+            val correct = hideAnswerTopic(quizQuestion.answer, question.topic)
             val candidates = source.asSequence()
                 .filter { it.topic != question.topic && it.answer != question.answer }
                 .distinctBy { it.topic }
                 .map { candidate -> candidate to quizTopicSimilarity(question.topic, candidate.topic) }
                 .sortedByDescending { it.second }
                 .toList()
-            val nearMisses = candidates.take(maxOf(3, candidates.size / 3)).shuffled().take(3)
-                .map { (candidate, _) ->
-                    val answer = if (difficulty == "Easy") candidate.answer.substringBefore(" In an interview").trim() else candidate.answer
-                    hideAnswerTopic(answer, candidate.topic)
-                }
+            val nearMisses = candidates.take(maxOf(3, candidates.size / 3)).shuffled().mapNotNull { (candidate, _) ->
+                val answer = if (difficulty == "Easy") candidate.answer.substringBefore(" In an interview").trim() else candidate.answer
+                hideAnswerTopic(answer, candidate.topic)
+            }.filter { it.isNotBlank() && it != correct }
+                .distinct().take(3)
             val backup = categoryPool.asSequence()
                 .filter { it.topic != question.topic && it.answer != question.answer }
                 .map {
                     val answer = if (difficulty == "Easy") it.answer.substringBefore(" In an interview").trim() else it.answer
                     hideAnswerTopic(answer, it.topic)
                 }
+                .filter { it.isNotBlank() && it != correct && it !in nearMisses }
                 .distinct().shuffled().take(3 - nearMisses.size).toList()
-            val correct = hideAnswerTopic(quizQuestion.answer, question.topic)
-            QuizItem(quizQuestion, correct, (listOf(correct) + nearMisses + backup).distinct().shuffled())
+            val choices = (listOf(correct) + nearMisses + backup).distinct().toMutableList()
+            val genericFallbacks = listOf(
+                "It describes how to prioritize a finding by business impact rather than explain the technical concept.",
+                "It is a monitoring signal used after an event, not the control or weakness described here.",
+                "It is a recovery step performed after an incident, not the meaning of the topic."
+            )
+            genericFallbacks.forEach { fallback ->
+                if (choices.size < 4 && fallback !in choices) choices.add(fallback)
+            }
+            QuizItem(quizQuestion, correct, choices.shuffled().take(4))
         }
         quizIndex = 0
         quizScore = 0
