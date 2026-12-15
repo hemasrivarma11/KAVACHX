@@ -297,46 +297,17 @@ private fun TopicRoadmapCard(question: InterviewQuestion, isDone: Boolean, onCli
 fun GuidedLessonScreen(question: InterviewQuestion, conceptQuestions: List<InterviewQuestion>, step: Int, onStep: (Int) -> Unit, onBack: () -> Unit, onComplete: () -> Unit) {
     val c = LocalCyberPalette.current
     val module = remember(question.category, question.topic, question.answer) { lessonModule(question) }
-    val stages = module.flow
-    val lessonPages = listOf(0, 1, 5)
-    val currentPage = lessonPages[step.coerceIn(0, lessonPages.lastIndex)]
-    val progress by animateFloatAsState((step + 1).toFloat() / lessonPages.size, label = "lesson-progress")
-    val lessonSteps = listOf("Quick story", "See it", "Practice")
+    val progress by animateFloatAsState(1f, label = "lesson-progress")
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar("${step + 1} / ${lessonPages.size} · ${question.topic}", lessonSteps[step.coerceIn(0, lessonSteps.lastIndex)], onBack)
+        ScreenTopBar(question.topic, "Quick lesson", onBack)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp).clip(CircleShape), color = c.neon, trackColor = c.elevated)
-        AnimatedContent(targetState = currentPage, modifier = Modifier.weight(1f), label = "lesson-step") { current ->
+        AnimatedContent(targetState = question.topic, modifier = Modifier.weight(1f), label = "lesson-step") {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
-                when (current) {
-                    0 -> {
-                        BiteSizedLesson(question.topic, module.overview)
-                    }
-                    1 -> {
-                        LessonEyebrow("AN INTERACTIVE STORY")
-                        Text("Watch ${question.topic} unfold", color = c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text("Tap a scene. Each topic has its own path, cause, consequence, and control.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
-                        Spacer(Modifier.height(16.dp))
-                        VisualStageDiagram(stages)
-                    }
-                    else -> {
-                        LessonEyebrow("YOUR TURN 🎯")
-                        Text("Can you spot it?", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        val practice = lessonPractice(question.topic)
-                        LearningTakeaway("SCENARIO", practice.first)
-                        Spacer(Modifier.height(10.dp))
-                        var answerVisible by remember(question.topic) { mutableStateOf(false) }
-                        Text("Think of your answer first, then check 👇", color = c.secondaryText, fontSize = 13.sp)
-                        TextButton(onClick = { answerVisible = !answerVisible }) { Text(if (answerVisible) "Hide answer" else "Show my explanation", color = c.neon) }
-                        if (answerVisible) GlowPanel { Text(practice.second, Modifier.padding(16.dp), color = c.text, fontSize = 15.sp, lineHeight = 22.sp) }
-                    }
-                }
+                BiteSizedLesson(question.topic, module.overview)
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (step > 0) {
-                TextButton(onClick = { onStep(step - 1) }, modifier = Modifier.weight(0.75f)) { Text("Back", color = c.secondaryText) }
-            }
-            NeonAction(if (step == lessonPages.lastIndex) "Complete lesson · +20 XP" else "Continue", onClick = { if (step < lessonPages.lastIndex) onStep(step + 1) else onComplete() }, modifier = Modifier.weight(1.25f), icon = { Icon(if (step == lessonPages.lastIndex) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null) })
+            NeonAction("Complete lesson · +20 XP", onClick = onComplete, modifier = Modifier.fillMaxWidth(), icon = { Icon(Icons.Default.CheckCircle, null) })
         }
     }
 }
@@ -350,30 +321,17 @@ private fun LessonEyebrow(text: String) {
 @Composable
 private fun BiteSizedLesson(topic: String, explanation: String) {
     val c = LocalCyberPalette.current
-    val cards = remember(topic, explanation) { simpleLesson(topic, explanation) }
-    var selected by remember(topic) { mutableIntStateOf(0) }
+    val card = remember(topic, explanation) { simpleLesson(topic, explanation).firstOrNull().orEmpty() }
     Column(Modifier.fillMaxSize()) {
-        LessonEyebrow("QUICK STORY · SWIPE 👉")
+        LessonEyebrow("QUICK EXPLANATION ✨")
         Text(topic, color = c.text, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-        Text("Like a little story: what it is, then an example.", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(cards.size) { index ->
-                val emoji = listOf("👀", "📖", "🧸")[index % 3]
-                Surface(
-                    modifier = Modifier.fillParentMaxWidth(0.88f).heightIn(min = 205.dp).clickable { selected = index }.animateContentSize(),
-                    color = if (index == selected) c.card else c.backgroundAlt,
-                    shape = RoundedCornerShape(25.dp),
-                    border = BorderStroke(1.dp, if (index == selected) c.violet else c.border)
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Text(emoji, fontSize = 31.sp)
-                        Text(cards[index], color = c.text, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 16.dp))
-                        Text("${index + 1} / ${cards.size}   ·   swipe for next →", color = c.neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+        Text("The idea in simple words", color = c.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 15.dp))
+        GlowPanel {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text("💡", fontSize = 31.sp)
+                Text(card, color = c.text, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 16.dp))
             }
         }
-        Spacer(Modifier.height(14.dp))
     }
 }
 
