@@ -99,6 +99,28 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun quizTopicSimilarity(first: String, second: String): Int {
+    val a = first.lowercase().split(Regex("[^a-z0-9]+" )).filter { it.length > 2 }.toSet()
+    val b = second.lowercase().split(Regex("[^a-z0-9]+" )).filter { it.length > 2 }.toSet()
+    val shared = a.intersect(b).size
+    val securityFamilies = listOf(
+        setOf("sql injection", "command injection", "os command injection", "cross-site scripting", "reflected xss", "stored xss", "dom-based xss", "xxe", "ssrf", "path traversal"),
+        setOf("idor", "broken access control", "authorization", "authentication", "session hijacking", "session fixation", "csrf", "clickjacking"),
+        setOf("brute-force attack", "dictionary attack", "credential stuffing", "password policy", "password hashing", "mfa"),
+        setOf("phishing", "spear phishing", "social engineering test", "phishing simulation"),
+        setOf("dos", "ddos", "dos protection", "firewall", "waf", "ips", "ids"),
+        setOf("cve", "cwe", "cvss", "nvd", "vulnerability", "exploitability", "risk", "severity")
+    )
+    val left = first.lowercase()
+    val right = second.lowercase()
+    val sameFamily = securityFamilies.any { family -> family.any(left::contains) && family.any(right::contains) }
+    return shared * 3 + if (sameFamily) 8 else 0
+}
+
+private fun hideAnswerTopic(answer: String, topic: String): String = answer
+    .replace(Regex(Regex.escape(topic), RegexOption.IGNORE_CASE), "this concept")
+    .replace(Regex("\\bFor this concept,\\s*", RegexOption.IGNORE_CASE), "")
+
 @Composable
 private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
     val context = LocalContext.current.applicationContext
@@ -173,11 +195,20 @@ private fun CyberQuestApp(dark: Boolean, onToggleTheme: () -> Unit) {
         val source = difficultyPool.ifEmpty { categoryPool }
         val chosen = source.shuffled().distinctBy { it.topic }.take(5)
         quizItems = chosen.map { question ->
-            val distractors = source.asSequence().filter { it.topic != question.topic && it.answer != question.answer }
-                .map { it.answer }.distinct().shuffled().take(3).toList()
-            val fallback = categoryPool.asSequence().filter { it.topic != question.topic && it.answer != question.answer }
-                .map { it.answer }.distinct().shuffled().take(3 - distractors.size).toList()
-            QuizItem(question, question.answer, (listOf(question.answer) + distractors + fallback).distinct().shuffled())
+            val candidates = source.asSequence()
+                .filter { it.topic != question.topic && it.answer != question.answer }
+                .distinctBy { it.topic }
+                .map { candidate -> candidate to quizTopicSimilarity(question.topic, candidate.topic) }
+                .sortedByDescending { it.second }
+                .toList()
+            val nearMisses = candidates.take(maxOf(3, candidates.size / 3)).shuffled().take(3)
+                .map { (candidate, _) -> hideAnswerTopic(candidate.answer, candidate.topic) }
+            val backup = categoryPool.asSequence()
+                .filter { it.topic != question.topic && it.answer != question.answer }
+                .map { hideAnswerTopic(it.answer, it.topic) }
+                .distinct().shuffled().take(3 - nearMisses.size).toList()
+            val correct = hideAnswerTopic(question.answer, question.topic)
+            QuizItem(question, correct, (listOf(correct) + nearMisses + backup).distinct().shuffled())
         }
         quizIndex = 0
         quizScore = 0
